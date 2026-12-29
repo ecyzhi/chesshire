@@ -144,6 +144,8 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
 .art.black .dot { fill: var(--cream); }
 .art.black .d { stroke: var(--cream); stroke-width: 3.5; }
 
+[hidden] { display: none !important; }
+
 dialog {
   margin: auto;
   width: min(24rem, 100vw - 2rem);
@@ -156,6 +158,19 @@ dialog {
 dialog::backdrop { background: rgb(53 25 63 / 0.45); }
 dialog h2 { font-size: 1.25rem; line-height: 1.2; margin-bottom: 0.5rem; }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1.25rem; }
+fieldset { border: 0; padding: 0; margin-top: 1rem; min-width: 0; }
+legend { padding: 0; margin-bottom: 0.375rem; font-weight: 600; }
+.segments { display: flex; border: 2px solid var(--plum); border-radius: 1.375rem; overflow: hidden; }
+.segments label { flex: 1 1 auto; position: relative; cursor: pointer; }
+.segments label + label { border-left: 2px solid var(--plum); }
+.segments input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.segments span { display: grid; place-items: center; min-height: 2.75rem; padding: 0 0.75rem; text-align: center; line-height: 1.15; }
+.segments label:hover span { background: var(--pale); }
+.segments input:checked + span { background: var(--marmalade); font-weight: 700; }
+.segments:has(:focus-visible) { outline: 3px solid var(--plum); outline-offset: 2px; }
+.segments input:focus-visible { outline: none; }
+#setup-warning { margin-top: 1rem; }
+
 .choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-top: 0.75rem; }
 .choices button { padding: 0.5rem; border: 0; border-radius: 0.5rem; background: var(--moss); font-weight: 700; }
 .choices button:hover { background: var(--marmalade); }
