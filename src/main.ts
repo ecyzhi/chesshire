@@ -3,15 +3,18 @@ import '@fontsource-variable/atkinson-hyperlegible-next';
 import './style.css';
 import { sameMove } from './ai/answer';
 import { Computer } from './ai/computer';
+import type { PlainMove } from './ai/answer';
 import type { Level } from './ai/search';
 import { Game } from './engine/game';
 import { BLACK, WHITE, other, typeOf } from './engine/position';
 import type { Color, Move } from './engine/position';
 import { BoardView } from './ui/board';
+import { CAT } from './ui/cat';
 import { PIECE_NAMES, pieceSvg } from './ui/pieces';
 
 const TURN_BOARD_KEY = 'chesshire.turnBoard';
 const SETUP_KEY = 'chesshire.setup';
+const GAME_KEY = 'chesshire.game';
 /** Lets the move finish before the board turns. */
 const TURN_DELAY = 550;
 
@@ -24,6 +27,7 @@ const DRAWS = {
 };
 
 type Setup = { opponent: 'computer' | 'friend'; level: Level; side: 'white' | 'random' | 'black' };
+const LEVEL_NAMES: Record<Level, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const DEFAULT_SETUP: Setup = { opponent: 'computer', level: 'easy', side: 'white' };
 
 const choice = (name: keyof Setup, legend: string, options: [value: string, label: string][]) => `
@@ -43,6 +47,10 @@ document.querySelector('#app')!.innerHTML = `
   <section class="side" id="top"></section>
   <div id="board"></div>
   <section class="side" id="bottom"></section>
+  <section class="moves" aria-label="Moves">
+    <ol id="moves" tabindex="0" aria-label="Moves so far"></ol>
+    <button type="button" class="button" id="undo">Undo</button>
+  </section>
   <label class="switch" id="turn-option">
     <input type="checkbox" role="switch" id="turn-board" />
     <span>Turn the board after each move</span>
@@ -54,9 +62,16 @@ document.querySelector('#app')!.innerHTML = `
   <dialog id="setup" aria-labelledby="setup-title">
     <form method="dialog">
       <h2 id="setup-title">New game</h2>
+      <fieldset>
+        <legend>Mode</legend>
+        <div class="segments">
+          <label><input type="radio" name="mode" value="standard" checked /><span>Standard chess</span></label>
+          <label><input type="radio" name="mode" value="twist" disabled /><span>Twist, coming soon</span></label>
+        </div>
+      </fieldset>
       ${choice('opponent', 'Play against', [['computer', 'Computer'], ['friend', 'Friend on this screen']])}
       <div id="computer-options">
-        ${choice('level', 'Level', [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']])}
+        ${choice('level', 'Level', Object.entries(LEVEL_NAMES))}
         ${choice('side', 'Your pieces', [['white', 'White'], ['random', 'Random'], ['black', 'Black']])}
       </div>
       <p id="setup-warning">Starting a new game ends the one on the board.</p>
@@ -76,7 +91,8 @@ const turnBoard = $<HTMLInputElement>('#turn-board');
 let game = new Game();
 let turnTimer: number | undefined;
 /** The person's color and the level in a game against the computer, or null for two people. */
-let versus: { you: Color; level: Level } | null = null;
+type Versus = { you: Color; level: Level } | null;
+let versus: Versus = null;
 let computerFailed = false;
 
 const board = new BoardView((moves) => {
@@ -97,8 +113,25 @@ function play(move: Move): void {
   game.play(move);
   board.played(move);
   showStatus();
+  saveGame();
   if (versus) askComputer();
   else if (turnBoard.checked && !game.result) scheduleTurn(TURN_DELAY);
+}
+
+/** How many moves an undo takes back, so that it is the person's turn again. */
+function undoCount(): number {
+  if (!versus) return Math.min(1, game.moves.length);
+  const count = game.turn === versus.you ? 2 : 1;
+  return game.moves.length >= count ? count : 0;
+}
+
+function undo(): void {
+  computer.stop();
+  computerFailed = false;
+  for (let left = undoCount(); left > 0; left--) board.undone(game.undo()!);
+  showStatus();
+  saveGame();
+  if (turnBoard.checked && !versus) scheduleTurn(TURN_DELAY);
 }
 
 function askComputer(): void {
@@ -154,6 +187,21 @@ function showStatus(): void {
   status.classList.toggle('over', !!result);
   $('#new-game').classList.toggle('primary', !!result);
   showSides();
+  showMoves();
+}
+
+function showMoves(): void {
+  const list = $('#moves');
+  const rows: string[] = [];
+  game.notation.forEach((text, i) => {
+    if (i % 2 === 0) rows.push(`<b>${i / 2 + 1}.</b>`);
+    const latest = i === game.notation.length - 1 ? ' class="latest"' : '';
+    rows[rows.length - 1] += ` <span${latest}>${text}</span>`;
+  });
+  list.innerHTML = rows.map((row) => `<li>${row}</li>`).join('');
+  // Phones scroll the list sideways and wide screens scroll it down.
+  list.scrollTo(list.scrollWidth, list.scrollHeight);
+  $<HTMLButtonElement>('#undo').disabled = undoCount() === 0;
 }
 
 function playerName(color: Color): string {
@@ -166,7 +214,9 @@ function showSides(): void {
     const taken = game.captured(other(color));
     const side = $(id);
     side.classList.toggle('active', !game.result && game.turn === color);
-    side.innerHTML = `<h2>${playerName(color)}</h2><div class="taken">${taken.map(pieceSvg).join('')}</div>`;
+    const isComputer = !!versus && color !== versus.you;
+    side.classList.toggle('thinking', isComputer && !game.result && game.turn === color && !computerFailed);
+    side.innerHTML = `${isComputer ? CAT : ''}<h2>${playerName(color)}</h2><div class="taken">${taken.map(pieceSvg).join('')}</div>`;
     const names = taken.map((p) => PIECE_NAMES[typeOf(p)]).join(', ');
     const list = side.querySelector('.taken')!;
     if (names) {
@@ -177,14 +227,19 @@ function showSides(): void {
 }
 
 function newGame({ opponent, level, side }: Setup): void {
+  const you = side === 'white' || (side === 'random' && Math.random() < 0.5) ? WHITE : BLACK;
+  begin(new Game(), opponent === 'computer' ? { you, level } : null);
+  saveGame();
+}
+
+function begin(next: Game, against: Versus): void {
   clearTimeout(turnTimer);
   computer.stop();
   computerFailed = false;
-  const you = side === 'white' || (side === 'random' && Math.random() < 0.5) ? WHITE : BLACK;
-  versus = opponent === 'computer' ? { you, level } : null;
-  game = new Game();
+  versus = against;
+  game = next;
   board.load(game);
-  setBottom(versus ? you : WHITE);
+  setBottom(versus ? versus.you : turnBoard.checked ? game.turn : WHITE);
   $('#turn-option').hidden = !!versus;
   showStatus();
   askComputer();
@@ -198,6 +253,29 @@ function showSetupOptions(): void {
   $('#computer-options').hidden = readSetup().opponent !== 'computer';
 }
 
+function saveGame(): void {
+  const moves = game.moves.map(({ from, to, promotion }) => ({ from, to, promotion }));
+  save(GAME_KEY, JSON.stringify({ moves, versus }));
+}
+
+/** Puts the saved game back on the board. False if there is none worth keeping. */
+function resumeGame(): boolean {
+  try {
+    const saved = JSON.parse(load(GAME_KEY) ?? '{}') as { moves?: PlainMove[]; versus?: Versus };
+    if (!saved.moves?.length) return false;
+    const next = new Game();
+    // `play` refuses a move that is not legal, so a damaged save is never resumed.
+    for (const move of saved.moves) next.play(next.legal.find((m) => sameMove(m, move))!);
+    const against = saved.versus ?? null;
+    if (against && !(against.level in LEVEL_NAMES && [WHITE, BLACK].includes(against.you))) return false;
+    begin(next, against);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+$('#undo').addEventListener('click', undo);
 $('#new-game').addEventListener('click', () => {
   const playing = game.moves.length > 0 && !game.result;
   $('#setup-warning').hidden = !playing;
@@ -249,5 +327,7 @@ for (const [name, value] of Object.entries(savedSetup())) {
 }
 showSetupOptions();
 
-newGame({ ...DEFAULT_SETUP, opponent: 'friend' });
-$('#new-game').click();
+if (!resumeGame()) {
+  begin(new Game(), null);
+  $('#new-game').click();
+}

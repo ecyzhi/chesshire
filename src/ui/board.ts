@@ -1,8 +1,9 @@
 import {
   ROOK, WHITE, colorOf, fileOf, rankOf, square, squareName, typeOf,
 } from '../engine/position';
-import type { Color, Move } from '../engine/position';
+import type { Color, Move, Piece } from '../engine/position';
 import type { Game } from '../engine/game';
+import { GRIN_ONLY } from './cat';
 import { pieceName, pieceSvg } from './pieces';
 
 interface Shown {
@@ -59,13 +60,17 @@ export class BoardView {
     for (let sq = 0; sq < 128; sq++) {
       const p = (sq & 0x88) === 0 ? game.position.board[sq] : 0;
       if (!p) continue;
-      const el = document.createElement('div');
-      el.className = 'piece';
-      el.innerHTML = pieceSvg(p);
-      this.layer.append(el);
-      this.shown.push({ sq, el });
+      this.addPiece(p, sq);
     }
     this.render();
+  }
+
+  private addPiece(p: Piece, sq: number): void {
+    const el = document.createElement('div');
+    el.className = 'piece';
+    el.innerHTML = pieceSvg(p);
+    this.layer.append(el);
+    this.shown.push({ sq, el });
   }
 
   /** Animates a move that has just been played in the game. */
@@ -75,7 +80,8 @@ export class BoardView {
       const taken = this.shown.find((s) => s.sq === move.capturedOn)!;
       this.shown = this.shown.filter((s) => s !== taken);
       taken.el.classList.add('vanish');
-      setTimeout(() => taken.el.remove(), 450);
+      taken.el.insertAdjacentHTML('beforeend', GRIN_ONLY);
+      setTimeout(() => taken.el.remove(), 900);
     }
     const moved = this.shown.find((s) => s.sq === move.from)!;
     moved.sq = move.to;
@@ -83,6 +89,17 @@ export class BoardView {
       moved.el.innerHTML = pieceSvg(move.promotion | colorOf(move.piece));
     }
     if (move.rook) this.shown.find((s) => s.sq === move.rook!.from)!.sq = move.rook.to;
+    this.render();
+  }
+
+  /** Animates a move that has just been taken back. */
+  undone(move: Move): void {
+    this.clearInput();
+    const moved = this.shown.find((s) => s.sq === move.to)!;
+    moved.sq = move.from;
+    if (move.promotion) moved.el.innerHTML = pieceSvg(move.piece);
+    if (move.rook) this.shown.find((s) => s.sq === move.rook!.to)!.sq = move.rook.from;
+    if (move.captured) this.addPiece(move.captured, move.capturedOn);
     this.render();
   }
 

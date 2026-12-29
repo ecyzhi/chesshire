@@ -1,6 +1,6 @@
 # Chesshire
 
-A chess game for the browser, designed for phones first. Play standard chess against the computer at three levels, or against a friend on the same screen. A mode with its own twist is planned.
+A chess game for the browser, designed for phones first. Play standard chess against the computer at three levels, or against a friend on the same screen. You can undo moves, and the browser saves the game you are in. A mode with its own twist is planned.
 
 ## Develop
 
