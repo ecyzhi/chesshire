@@ -18,7 +18,8 @@ export class Game {
   private seen = new Map<string, number>();
   private keys: string[] = [];
 
-  constructor(fen?: string) {
+  /** @param fen The position to start from, if not the usual one. */
+  constructor(readonly fen?: string) {
     this.position = new Position(fen);
     this.legal = this.position.legalMoves();
     this.update();

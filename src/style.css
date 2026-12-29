@@ -34,7 +34,8 @@ button { cursor: pointer; }
 
 header { grid-area: header; display: flex; align-items: center; justify-content: space-between; }
 h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
-#status { grid-area: status; align-self: end; font-size: 1.375rem; font-weight: 700; line-height: 1.2; }
+#message { grid-area: status; align-self: end; }
+#status { font-size: 1.375rem; font-weight: 700; line-height: 1.2; }
 #top { grid-area: top; }
 #bottom { grid-area: bottom; }
 #board { grid-area: board; }
@@ -51,6 +52,31 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
 .button:hover { background: var(--pale); }
 .button.primary { background: var(--plum); color: var(--cream); }
 .button.primary:hover { background: #4d2a5a; }
+
+/* While learning, the message is what the Cat says, so it sits in a bubble above the Cat. */
+#app.learning {
+  --board: max(15.5rem, min(100vw - 1rem, 100dvh - 25rem, 46rem));
+  grid-template-rows: auto 1fr repeat(5, auto);
+}
+.learning #message {
+  position: relative;
+  min-height: 9.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: var(--cream);
+}
+.learning #message::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 1.125rem;
+  border: 0.625rem solid transparent;
+  border-top-color: var(--cream);
+  border-bottom: 0;
+}
+.learning .moves { gap: 0.5rem; }
+#speech { margin-top: 0.25rem; line-height: 1.35; text-wrap: pretty; }
+#speech strong { font-weight: 800; }
 
 .side { display: flex; align-items: center; gap: 0.75rem; height: 2.25rem; }
 .side h2 {
@@ -147,7 +173,8 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
 .cell.target { background-image: radial-gradient(circle, rgb(53 25 63 / 0.55) 16%, transparent 17.5%); }
 .cell.capture { background-image: radial-gradient(circle closest-side, transparent 82%, rgb(53 25 63 / 0.6) 84% 97%, transparent 99%); }
 
-.pieces { position: absolute; inset: 0; pointer-events: none; }
+.pieces, .arrows { position: absolute; inset: 0; pointer-events: none; }
+.arrows { width: 100%; height: 100%; fill: #a34f86; stroke: var(--cream); stroke-width: 0.04; opacity: 0.9; }
 .piece { position: absolute; width: 12.5%; height: 12.5%; transition: transform 0.2s ease-out; }
 .piece .art { width: 100%; height: 100%; padding: 2% 6% 10%; }
 .piece.dragging { z-index: 2; transition: none; }
@@ -217,6 +244,21 @@ legend { padding: 0; margin-bottom: 0.375rem; font-weight: 600; }
 .segments:has(:focus-visible) { outline: 3px solid var(--plum); outline-offset: 2px; }
 .segments input:focus-visible { outline: none; }
 #setup-warning { margin-top: 1rem; }
+.field { display: block; margin-top: 1rem; font-weight: 600; }
+.field select {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.375rem;
+  padding: 0 0.75rem;
+  border: 2px solid var(--plum);
+  border-radius: 1.375rem;
+  background: var(--cream);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#about { margin-top: 0.5rem; }
 
 .choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-top: 0.75rem; }
 .choices button { padding: 0.5rem; border: 0; border-radius: 0.5rem; background: var(--moss); font-weight: 700; }
@@ -235,12 +277,17 @@ legend { padding: 0; margin-bottom: 0.375rem; font-weight: 600; }
     align-content: center;
     column-gap: clamp(1rem, 3vw, 2.5rem);
   }
+  #app.learning {
+    --board: max(16rem, min(100dvh - 2rem, 100vw - 18rem, 54rem));
+    grid-template-rows: auto auto auto minmax(3rem, 1fr) auto auto;
+  }
+  .learning #message::after { display: none; }
   header { flex-wrap: wrap; gap: 0.5rem 1rem; }
   /* The board sets the height, and a long list scrolls inside what is left. */
   .moves { contain: size; align-items: start; }
   .moves ol { display: block; height: 100%; padding: 0.5rem 0.75rem; }
   .moves li { display: grid; grid-template-columns: 2.25rem 1fr 1fr; }
-  #status { align-self: start; margin-top: 0.5rem; }
+  #message { align-self: start; margin-top: 0.5rem; }
 }
 @media (min-aspect-ratio: 1/1) and (min-width: 60rem) and (min-height: 34rem) {
   h1 { font-size: 2.5rem; }

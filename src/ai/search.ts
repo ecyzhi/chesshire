@@ -63,8 +63,8 @@ export class Search {
     this.hashes = [...earlier];
   }
 
-  bestMove(limits: Limits): Move | null {
-    const legal = this.position.legalMoves();
+  /** @param legal The moves to choose from. */
+  bestMove(limits: Limits, legal = this.position.legalMoves()): Move | null {
     if (legal.length <= 1) return legal[0] ?? null;
     this.deadline = performance.now() + limits.milliseconds;
     return limits.noise ? this.noisyMove(legal, limits) : this.deepen(legal, limits);

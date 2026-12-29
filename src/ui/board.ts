@@ -11,6 +11,9 @@ interface Shown {
   el: HTMLElement;
 }
 
+/** From one square to another. */
+export type Arrow = [from: number, to: number];
+
 const DRAG_DISTANCE = 6;
 
 /**
@@ -21,6 +24,8 @@ export class BoardView {
   readonly el = document.createElement('div');
   private cells: HTMLButtonElement[] = [];
   private layer = document.createElement('div');
+  private arrows = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  private pointed: Arrow[] = [];
   private shown: Shown[] = [];
   private bottom: Color = WHITE;
   private selected = -1;
@@ -43,7 +48,10 @@ export class BoardView {
       this.el.append(cell);
     }
     this.layer.className = 'pieces';
-    this.el.append(this.layer);
+    this.arrows.setAttribute('viewBox', '0 0 8 8');
+    this.arrows.setAttribute('class', 'arrows');
+    this.arrows.setAttribute('aria-hidden', 'true');
+    this.el.append(this.layer, this.arrows);
     this.el.addEventListener('keydown', (e) => this.key(e));
     this.el.addEventListener('pointerdown', (e) => this.pointerDown(e));
     this.el.addEventListener('pointermove', (e) => this.pointerMove(e));
@@ -109,6 +117,25 @@ export class BoardView {
     this.bottom = bottom;
     this.clearInput();
     this.render();
+    this.renderArrows();
+  }
+
+  /** Draws arrows until the next call. */
+  point(arrows: Arrow[]): void {
+    this.pointed = arrows;
+    this.renderArrows();
+  }
+
+  private renderArrows(): void {
+    this.arrows.innerHTML = this.pointed.map(([from, to]) => {
+      const a = this.place(from);
+      const b = this.place(to);
+      const length = Math.hypot(b.col - a.col, b.row - a.row);
+      const angle = (Math.atan2(b.row - a.row, b.col - a.col) * 180) / Math.PI;
+      const neck = length - 0.42;
+      return `<path transform="translate(${a.col + 0.5} ${a.row + 0.5}) rotate(${angle})"
+        d="M.3-.09H${neck}V-.27L${length} 0 ${neck} .27V.09H.3z"/>`;
+    }).join('');
   }
 
   private squareAt(index: number): number {
