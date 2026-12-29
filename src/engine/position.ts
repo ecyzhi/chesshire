@@ -49,9 +49,9 @@ const W_QUEEN = 2;
 const B_KING = 4;
 const B_QUEEN = 8;
 
-const KNIGHT_STEPS = [-33, -31, -18, -14, 14, 18, 31, 33];
-const DIAGONALS = [-17, -15, 15, 17];
-const STRAIGHTS = [-16, -1, 1, 16];
+export const KNIGHT_STEPS = [-33, -31, -18, -14, 14, 18, 31, 33];
+export const DIAGONALS = [-17, -15, 15, 17];
+export const STRAIGHTS = [-16, -1, 1, 16];
 const ALL_DIRECTIONS = [...DIAGONALS, ...STRAIGHTS];
 const PROMOTIONS: Promotion[] = [QUEEN, ROOK, BISHOP, KNIGHT];
 

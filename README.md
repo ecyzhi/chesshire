@@ -1,6 +1,12 @@
 # Chesshire
 
-A chess game for the browser, designed for phones first. Play standard chess against the computer at three levels, or against a friend on the same screen. You can undo moves, and the browser saves the game you are in. A mode with its own twist is planned.
+A chess game for the browser, designed for phones first. Play standard chess against the computer at three levels, or against a friend on the same screen. You can undo moves, and the browser saves the game you are in.
+
+**Learn with the Cat** teaches the three parts of a game with normal chess rules:
+
+- **Opening:** ten openings, move by move, with the reason for each move. The Cat can also stray from the lesson, name the opening you are now in, and suggest what to do.
+- **Middle:** a game that starts after an opening. The Cat names forks, pins, skewers, discovered attacks and back-rank mates as they appear.
+- **Endgame:** five known endings to practise from a set position.
 
 ## Develop
 
@@ -15,6 +21,7 @@ npm run build   # type check and build into dist/
 
 - `src/engine` has the chess rules. It does not touch the page, so it can also run in a web worker.
 - `src/ai` has the computer player. It runs in a web worker, and its levels are set in `search.ts`.
+- `src/learn` has the learning mode. The lessons are in `lessons.ts`, and `coach.ts` decides what the Cat says. `openings.txt` comes from the [Lichess opening list](https://github.com/lichess-org/chess-openings) (CC0); `scripts/build-openings.mjs` makes it again.
 - `src/ui` has the board and the piece artwork.
 
 Pull requests are tested by `.github/workflows/test.yml`. Every push to `main` is tested and then published to GitHub Pages by `publish.yml`. In the repository's Pages settings, **Source** must be **GitHub Actions**.

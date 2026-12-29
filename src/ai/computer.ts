@@ -1,4 +1,5 @@
 import type { Answer, PlainMove, Question } from './answer';
+import { plainMove } from './answer';
 import type { Level } from './search';
 
 /** Long enough that an instant reply still reads as a move being made. */
@@ -11,7 +12,8 @@ export class Computer {
 
   constructor(private onMove: (move: PlainMove) => void, private onError: () => void) {}
 
-  think(level: Level, moves: PlainMove[]): void {
+  /** @param among The only moves to choose from, if not every legal one. */
+  think(level: Level, { fen, moves }: Pick<Question, 'fen' | 'moves'>, among?: PlainMove[]): void {
     const id = ++this.latest;
     const asked = performance.now();
     this.worker ??= new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
@@ -25,8 +27,9 @@ export class Computer {
       this.stop();
       this.onError();
     };
-    const plain = moves.map(({ from, to, promotion }) => ({ from, to, promotion }));
-    this.worker.postMessage({ id, level, moves: plain } satisfies Question);
+    this.worker.postMessage({
+      id, level, fen, moves: moves.map(plainMove), among: among?.map(plainMove),
+    } satisfies Question);
   }
 
   /** Drops the current question. */
