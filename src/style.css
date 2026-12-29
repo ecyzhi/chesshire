@@ -19,15 +19,16 @@ button { cursor: pointer; }
 
 /* Phone first: one column, with the board as large as the screen allows. */
 #app {
-  --board: max(16rem, min(100vw - 1rem, 100dvh - 17.5rem, 46rem));
+  --board: max(15.5rem, min(100vw - 1rem, 100dvh - 20rem, 46rem));
   min-height: 100dvh;
   padding: max(0.75rem, env(safe-area-inset-top)) 0.5rem max(0.75rem, env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: var(--board);
-  grid-template-areas: 'header' 'status' 'top' 'board' 'bottom' 'options';
+  /* On a short screen the board shrinks, but the rows around it keep their width. */
+  grid-template-columns: max(var(--board), min(100vw - 1rem, 24rem));
+  grid-template-areas: 'header' 'status' 'top' 'board' 'bottom' 'moves' 'options';
   justify-content: center;
   /* The spare height goes above the status and below the switch, so the board sits in the middle. */
-  grid-template-rows: auto 1fr auto auto auto 1fr;
+  grid-template-rows: auto 1fr auto auto auto auto 1fr;
   gap: 0.5rem;
 }
 
@@ -45,6 +46,7 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
   border-radius: 1.375rem;
   background: none;
   font-weight: 700;
+  white-space: nowrap;
 }
 .button:hover { background: var(--pale); }
 .button.primary { background: var(--plum); color: var(--cream); }
@@ -61,6 +63,27 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
 .side.active h2 { background: var(--marmalade); font-weight: 800; }
 .taken { display: flex; min-width: 0; }
 .taken .art { width: 1.375rem; height: 1.375rem; margin-right: -0.375rem; }
+
+.moves { grid-area: moves; display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.moves ol {
+  flex: 1;
+  display: flex;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  overflow: auto;
+  padding: 0 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--pale);
+  list-style: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.moves b { font-weight: 500; }
+.moves span { font-weight: 600; }
+.moves .latest { font-weight: 800; }
+.button:disabled { opacity: 0.45; cursor: default; background: none; }
 
 .switch { grid-area: options; align-self: start; display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; cursor: pointer; }
 .switch input {
@@ -87,6 +110,7 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
 
 .board {
   position: relative;
+  margin: 0 auto;
   display: grid;
   grid-template: repeat(8, 1fr) / repeat(8, 1fr);
   width: var(--board);
@@ -131,8 +155,29 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
 /* Lift the piece clear of the finger. */
 .piece.dragging.touch .art { scale: 1.5; translate: 0 -45%; }
 /* Captured pieces fade away like the cat. */
-.piece.vanish { animation: vanish 0.45s ease-in forwards; }
+.piece.vanish .art { animation: vanish 0.45s ease-in forwards; }
+.piece.vanish { z-index: 1; }
+.piece.vanish .cat { position: absolute; inset: 0; animation: grin 0.9s ease-in-out forwards; }
 @keyframes vanish { to { opacity: 0; } }
+/* The grin drifts up, clear of the piece that made the capture. */
+@keyframes grin {
+  0% { opacity: 0; transform: translateY(-65%); }
+  35%, 65% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-105%); }
+}
+
+.cat { display: block; stroke-linecap: round; stroke-linejoin: round; }
+.cat .fur { fill: #a34f86; }
+.cat .stripes { fill: none; stroke: var(--plum); stroke-width: 6; }
+.cat .eye { fill: var(--marmalade); }
+.cat .pupils { fill: none; stroke: var(--plum); stroke-width: 4; }
+.cat .grin { fill: var(--cream); stroke: var(--plum); stroke-width: 4; }
+.cat .teeth { fill: none; stroke-width: 3; }
+.side .cat { width: 2.75rem; height: 2.75rem; margin: -0.25rem -0.25rem -0.25rem 0; flex: none; }
+/* The computer has gone off to think, and has left its grin. */
+.side .face { animation: appear 0.4s; }
+.side.thinking .face { opacity: 0; animation: vanish 0.4s; }
+@keyframes appear { from { opacity: 0; } }
 
 .art { display: block; overflow: visible; stroke-width: 4.5; stroke-linejoin: round; stroke-linecap: round; }
 .art.white { fill: var(--cream); stroke: var(--plum); }
@@ -166,6 +211,8 @@ legend { padding: 0; margin-bottom: 0.375rem; font-weight: 600; }
 .segments input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .segments span { display: grid; place-items: center; min-height: 2.75rem; padding: 0 0.75rem; text-align: center; line-height: 1.15; }
 .segments label:hover span { background: var(--pale); }
+.segments label:has(:disabled), .segments input:disabled { cursor: default; }
+.segments input:disabled + span { background: none; opacity: 0.6; }
 .segments input:checked + span { background: var(--marmalade); font-weight: 700; }
 .segments:has(:focus-visible) { outline: 3px solid var(--plum); outline-offset: 2px; }
 .segments input:focus-visible { outline: none; }
@@ -183,20 +230,26 @@ legend { padding: 0; margin-bottom: 0.375rem; font-weight: 600; }
     --board: max(16rem, min(100dvh - 2rem, 100vw - 18rem, 54rem));
     padding: 1rem;
     grid-template-columns: var(--board) minmax(14rem, 18rem);
-    grid-template-rows: auto auto 1fr auto auto;
-    grid-template-areas: 'board top' 'board header' 'board status' 'board options' 'board bottom';
+    grid-template-rows: auto auto auto minmax(3rem, 1fr) auto auto;
+    grid-template-areas: 'board top' 'board header' 'board status' 'board moves' 'board options' 'board bottom';
     align-content: center;
     column-gap: clamp(1rem, 3vw, 2.5rem);
   }
-  header { flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
+  header { flex-wrap: wrap; gap: 0.5rem 1rem; }
+  /* The board sets the height, and a long list scrolls inside what is left. */
+  .moves { contain: size; align-items: start; }
+  .moves ol { display: block; height: 100%; padding: 0.5rem 0.75rem; }
+  .moves li { display: grid; grid-template-columns: 2.25rem 1fr 1fr; }
   #status { align-self: start; margin-top: 0.5rem; }
 }
 @media (min-aspect-ratio: 1/1) and (min-width: 60rem) and (min-height: 34rem) {
   h1 { font-size: 2.5rem; }
   #status { font-size: 1.75rem; }
+  .moves { flex-direction: column; }
+  .moves ol { width: 100%; height: auto; min-height: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before { transition: none !important; }
-  .piece.vanish { animation-duration: 1ms; }
+  .piece.vanish .art, .side .face { animation-duration: 1ms !important; }
 }
