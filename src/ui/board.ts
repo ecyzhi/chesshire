@@ -28,7 +28,8 @@ export class BoardView {
   private ignoreClick = false;
   private game!: Game;
 
-  constructor(private onMove: (moves: Move[]) => void) {
+  /** @param mayPlay False while the pieces must not be moved by hand. */
+  constructor(private onMove: (moves: Move[]) => void, private mayPlay: () => boolean) {
     this.el.className = 'board';
     this.el.setAttribute('role', 'group');
     this.el.setAttribute('aria-label', 'Chessboard. Use the arrow keys to move between squares.');
@@ -143,7 +144,7 @@ export class BoardView {
 
   private isOwn(sq: number): boolean {
     const p = this.game.position.board[sq];
-    return !this.game.result && p !== 0 && colorOf(p) === this.game.turn;
+    return !this.game.result && this.mayPlay() && p !== 0 && colorOf(p) === this.game.turn;
   }
 
   private click(sq: number): void {

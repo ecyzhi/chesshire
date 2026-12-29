@@ -67,7 +67,27 @@ RIGHTS_LOST[parseSquare('a8')] = B_QUEEN;
 const LETTERS = '.pnbrqk';
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
+/**
+ * Random numbers that identify a position when combined with XOR. Two 32-bit
+ * halves make an accidental match between positions very unlikely.
+ */
+let seed = 0x2f6e2b1;
+const randomTable = (size: number) =>
+  Int32Array.from({ length: size }, () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return seed;
+  });
+const PIECE_LOW = randomTable(16 * 128);
+const PIECE_HIGH = randomTable(16 * 128);
+/** 0-15 castling rights, 16-23 en passant file, 24 black to move. */
+const STATE_LOW = randomTable(25);
+const STATE_HIGH = randomTable(25);
+
 interface Undo {
+  hashLow: number;
+  hashHigh: number;
   castling: number;
   enPassant: number;
   halfmoves: number;
@@ -79,6 +99,9 @@ export class Position {
   /** Half-moves since the last capture or pawn move. */
   halfmoves = 0;
   fullmoves = 1;
+  /** Identifies the position, side to move and rights included. */
+  hashLow = 0;
+  hashHigh = 0;
   private castling = 0;
   /** The square a pawn just skipped, or -1. */
   private enPassant = -1;
@@ -110,6 +133,10 @@ export class Position {
     this.enPassant = ep && ep !== '-' ? parseSquare(ep) : -1;
     this.halfmoves = Number(half ?? 0);
     this.fullmoves = Number(full ?? 1);
+    for (let sq = 0; sq < 128; sq++) {
+      if (onBoard(sq) && this.board[sq]) this.togglePiece(this.board[sq], sq);
+    }
+    this.toggleState();
   }
 
   kingSquare(color: Color): number {
@@ -159,20 +186,48 @@ export class Position {
     });
   }
 
+  /** Makes a pseudo-legal move, or returns false and changes nothing if it is illegal. */
+  tryMake(move: Move): boolean {
+    this.make(move);
+    if (!this.inCheck(other(this.turn))) return true;
+    this.unmake(move);
+    return false;
+  }
+
+  /** Passes the turn. Only useful inside a search; undo it with `unmakePass`. */
+  makePass(): void {
+    this.pushUndo();
+    this.toggleState();
+    this.enPassant = -1;
+    this.halfmoves++;
+    this.turn = other(this.turn);
+    this.toggleState();
+  }
+
+  unmakePass(): void {
+    this.turn = other(this.turn);
+    this.popUndo();
+  }
+
   make(move: Move): void {
     const { board } = this;
     const us = this.turn;
-    this.undoStack.push({
-      castling: this.castling,
-      enPassant: this.enPassant,
-      halfmoves: this.halfmoves,
-    });
-    if (move.captured) board[move.capturedOn] = 0;
+    this.pushUndo();
+    this.toggleState();
+    if (move.captured) {
+      board[move.capturedOn] = 0;
+      this.togglePiece(move.captured, move.capturedOn);
+    }
+    const placed = move.promotion ? move.promotion | us : move.piece;
     board[move.from] = 0;
-    board[move.to] = move.promotion ? move.promotion | us : move.piece;
+    this.togglePiece(move.piece, move.from);
+    board[move.to] = placed;
+    this.togglePiece(placed, move.to);
     if (move.rook) {
       board[move.rook.from] = 0;
+      this.togglePiece(ROOK | us, move.rook.from);
       board[move.rook.to] = ROOK | us;
+      this.togglePiece(ROOK | us, move.rook.to);
     }
     const type = typeOf(move.piece);
     if (type === KING) this.kings[us >> 3] = move.to;
@@ -182,17 +237,15 @@ export class Position {
     this.halfmoves = type === PAWN || move.captured ? 0 : this.halfmoves + 1;
     if (us === BLACK) this.fullmoves++;
     this.turn = other(us);
+    this.toggleState();
   }
 
   /** Takes back `move`, which must be the last move made. */
   unmake(move: Move): void {
     const { board } = this;
     const us = other(this.turn);
-    const undo = this.undoStack.pop()!;
     this.turn = us;
-    this.castling = undo.castling;
-    this.enPassant = undo.enPassant;
-    this.halfmoves = undo.halfmoves;
+    this.popUndo();
     if (us === BLACK) this.fullmoves--;
     if (move.rook) {
       board[move.rook.to] = 0;
@@ -258,8 +311,43 @@ export class Position {
     return [rows.join('/'), turn, rights, ep, this.halfmoves, this.fullmoves].join(' ');
   }
 
+  private pushUndo(): void {
+    this.undoStack.push({
+      hashLow: this.hashLow,
+      hashHigh: this.hashHigh,
+      castling: this.castling,
+      enPassant: this.enPassant,
+      halfmoves: this.halfmoves,
+    });
+  }
+
+  private popUndo(): void {
+    const undo = this.undoStack.pop()!;
+    this.hashLow = undo.hashLow;
+    this.hashHigh = undo.hashHigh;
+    this.castling = undo.castling;
+    this.enPassant = undo.enPassant;
+    this.halfmoves = undo.halfmoves;
+  }
+
+  private togglePiece(piece: Piece, sq: number): void {
+    this.hashLow ^= PIECE_LOW[piece * 128 + sq];
+    this.hashHigh ^= PIECE_HIGH[piece * 128 + sq];
+  }
+
+  /** Adds the turn, rights and en passant file to the hash, or takes them out. */
+  private toggleState(): void {
+    const toggle = (i: number) => {
+      this.hashLow ^= STATE_LOW[i];
+      this.hashHigh ^= STATE_HIGH[i];
+    };
+    toggle(this.castling);
+    if (this.enPassant >= 0) toggle(16 + fileOf(this.enPassant));
+    if (this.turn === BLACK) toggle(24);
+  }
+
   /** Moves that follow how pieces move but may leave the king in check. */
-  private pseudoLegalMoves(): Move[] {
+  pseudoLegalMoves(): Move[] {
     const { board, turn: us } = this;
     const moves: Move[] = [];
     const add = (from: number, to: number) =>
