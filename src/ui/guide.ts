@@ -6,6 +6,7 @@ import { aboutOpening } from '../learn/about';
 import { splitName } from '../learn/book';
 import type { Book } from '../learn/book';
 import { openingOf } from '../learn/narrator';
+import type { Narration } from '../learn/narrator';
 import { sayMove } from '../learn/words';
 import { PIECE_NAMES } from './pieces';
 
@@ -15,6 +16,7 @@ const SHORT_LIST = 4;
 export class GuideView {
   readonly el = document.createElement('section');
   private next = document.createElement('div');
+  private latest = document.createElement('p');
   private about = document.createElement('div');
   private showAll = false;
   /** The square of the piece that the list is about, or -1 for every piece. */
@@ -26,8 +28,10 @@ export class GuideView {
     this.el.id = 'guide';
     this.el.setAttribute('aria-label', 'Opening guide');
     this.next.className = 'next';
+    this.latest.className = 'latest-move';
+    this.latest.setAttribute('role', 'status');
     this.about.className = 'about';
-    this.el.append(this.about, this.next);
+    this.el.append(this.latest, this.about, this.next);
   }
 
   hide(): void {
@@ -35,13 +39,18 @@ export class GuideView {
     this.showing = null;
   }
 
-  /** @param mayPlay Whether the person may play the next move. */
-  show(game: Game, book: Book | null, mayPlay: boolean): void {
+  /**
+   * @param mayPlay Whether the person may play the next move.
+   * @param narration What the latest move did, if nothing else on the page says it. The
+   *   opening's name is then above the board.
+   */
+  show(game: Game, book: Book | null, mayPlay: boolean, narration: Narration | null = null): void {
     this.el.hidden = false;
     this.showAll = false;
     this.selected = -1;
     this.showing = [game, book, mayPlay];
-    this.showAbout(book ? openingOf(game.moves, book).names : []);
+    this.showLatest(narration);
+    this.showAbout(book ? openingOf(game.moves, book).names : [], narration);
     this.showNext(...this.showing);
   }
 
@@ -103,13 +112,27 @@ export class GuideView {
     }
   }
 
-  private showAbout(names: string[]): void {
+  private showLatest(narration: Narration | null): void {
+    this.latest.hidden = !narration;
+    if (!narration) return;
+    const said = narration.said?.at(-1);
+    if (!said) {
+      this.latest.textContent = 'Move any piece for White, then one for Black, and so on. The name of the opening appears above the board.';
+      return;
+    }
+    const rest = [said.why, narration.outOfBook].filter(Boolean).join(' ');
+    this.latest.replaceChildren(element('strong', `${said.move}.`), ` ${rest}`);
+  }
+
+  private showAbout(names: string[], narration: Narration | null): void {
     this.about.replaceChildren();
     const about = aboutOpening(names);
     if (!about) return;
     const { name, idea, white, black } = about;
+    // The name is not repeated when it is above the board, unless the text is about a wider opening.
+    const above = narration && [narration.title, narration.branch].filter(Boolean).join(': ');
+    if (name !== above) this.about.append(element('h2', name));
     this.about.append(
-      element('h2', name),
       element('p', idea), element('h3', 'What White wants'), element('p', white),
       element('h3', 'What Black wants'), element('p', black),
     );

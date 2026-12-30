@@ -38,10 +38,17 @@ export function openingOf(moves: Move[], book: Book): Opening {
   return opening;
 }
 
-/** What the Cat says about the latest moves of any game from the usual start. */
-export function narrate(game: Game, book: Book | null, you: Color | null): Speech {
+export interface Narration extends Speech {
+  /** The branch of the opening in the title. */
+  branch?: string;
+  /** Set when the latest moves left the named openings. */
+  outOfBook?: string;
+}
+
+/** What there is to say about the latest moves of any game from the usual start. */
+export function narrate(game: Game, book: Book | null, you: Color | null): Narration {
   const { moves } = game;
-  const speech: Speech = { title: 'Your first move', note: '', said: [], arrows: [], suggest: false, mayAsk: false };
+  const speech: Narration = { title: 'Your first move', note: '', said: [], arrows: [], suggest: false, mayAsk: false };
   if (!moves.length) {
     speech.note = you === null
       ? 'Move any piece for White, then one for Black, and so on. I name the opening and tell you what each move does.'
@@ -65,10 +72,12 @@ export function narrate(game: Game, book: Book | null, you: Color | null): Speec
   if (name) {
     const { family, branch } = splitName(name);
     speech.title = family;
+    speech.branch = branch;
     if (namedAt > from) speech.note = `Opening name: ${family}${branch ? `, ${branch}` : ''}.`;
   }
   if (knownTo < moves.length && knownTo >= from) {
-    speech.note = 'That leaves the named openings, which players call "out of book".';
+    speech.outOfBook = 'That leaves the named openings, which players call "out of book".';
+    speech.note = speech.outOfBook;
   }
   return speech;
 }
