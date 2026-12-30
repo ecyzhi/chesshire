@@ -14,7 +14,6 @@
   },
   "devDependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
-    "@fontsource/caprasimo": "^6.0.0",
     "chess.js": "^1.4.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",

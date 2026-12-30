@@ -1,4 +1,3 @@
-import '@fontsource/caprasimo/400.css';
 import '@fontsource-variable/atkinson-hyperlegible-next';
 import './style.css';
 import { plainMove, sameMove } from './ai/answer';
@@ -18,8 +17,9 @@ import type { Narration } from './learn/narrator';
 import { sayMove } from './learn/words';
 import { BoardView } from './ui/board';
 import { CAT } from './ui/cat';
+import wordmark from './ui/art/wordmark.webp';
 import { GuideView } from './ui/guide';
-import { PIECE_NAMES, pieceSvg } from './ui/pieces';
+import { PIECE_NAMES, pieceArt } from './ui/pieces';
 
 const TURN_BOARD_KEY = 'chesshire.turnBoard';
 const GUIDE_KEY = 'chesshire.guide';
@@ -67,11 +67,10 @@ const lessonOptions = (lessons: Lesson[]) =>
 
 document.querySelector('#app')!.innerHTML = `
   <header>
-    <h1>Chesshire</h1>
+    <h1>${CAT}<img class="wordmark" src="${wordmark}" alt="Chesshire" /></h1>
     <button type="button" class="button" id="new-game">New game</button>
   </header>
   <div id="message">
-    <div id="cat" hidden>${CAT}</div>
     <div role="status">
       <p id="status"></p>
       <p id="speech" hidden></p>
@@ -240,7 +239,6 @@ function showSpeech(): void {
   const box = $('#speech');
   box.hidden = !speech;
   $('#hint').hidden = !coach;
-  $('#cat').hidden = !speech || !!versus;
   $('#app').classList.toggle('learning', !!speech);
   $('#app').classList.toggle('exploring', !!narration);
   board.point(narration?.arrows ?? []);
@@ -314,7 +312,7 @@ function askPromotion(moves: Move[]): void {
       const type = typeOf(move.promotion);
       const button = document.createElement('button');
       button.type = 'button';
-      button.innerHTML = `${pieceSvg(type | game.turn)}<span>${PIECE_NAMES[type]}</span>`;
+      button.innerHTML = `${pieceArt(type | game.turn)}<span>${PIECE_NAMES[type]}</span>`;
       button.addEventListener('click', () => {
         promotion.close();
         play(move);
@@ -392,7 +390,7 @@ function showSides(): void {
     side.classList.toggle('active', !game.result && game.turn === color);
     const isComputer = !!versus && color !== versus.you;
     side.classList.toggle('thinking', isComputer && !game.result && game.turn === color && !computerFailed);
-    side.innerHTML = `${isComputer ? CAT : ''}<h2>${playerName(color)}</h2><div class="taken">${taken.map(pieceSvg).join('')}</div>`;
+    side.innerHTML = `<h2>${isComputer ? CAT : ''}${playerName(color)}</h2><div class="taken">${taken.map(pieceArt).join('')}</div>`;
     const names = taken.map((p) => PIECE_NAMES[typeOf(p)]).join(', ');
     const list = side.querySelector('.taken')!;
     if (names) {
@@ -513,6 +511,8 @@ $('#new-game').addEventListener('click', () => {
   $('#keep').textContent = playing ? 'Keep playing' : 'Cancel';
   setupDialog.returnValue = '';
   setupDialog.showModal();
+  // The focus goes to the button at the end, which on a small screen scrolls the form there.
+  setupForm.scrollTop = 0;
 });
 setupForm.addEventListener('change', showSetupOptions);
 setupDialog.addEventListener('close', () => {
