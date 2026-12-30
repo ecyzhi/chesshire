@@ -34,8 +34,15 @@ export class BoardView {
   private ignoreClick = false;
   private game!: Game;
 
-  /** @param mayPlay False while the pieces must not be moved by hand. */
-  constructor(private onMove: (moves: Move[]) => void, private mayPlay: () => boolean) {
+  /**
+   * @param mayPlay False while the pieces must not be moved by hand.
+   * @param onSelect Gets the square of the selected piece, or -1 once none is selected.
+   */
+  constructor(
+    private onMove: (moves: Move[]) => void,
+    private mayPlay: () => boolean,
+    private onSelect: (sq: number) => void,
+  ) {
     this.el.className = 'board';
     this.el.setAttribute('role', 'group');
     this.el.setAttribute('aria-label', 'Chessboard. Use the arrow keys to move between squares.');
@@ -181,9 +188,11 @@ export class BoardView {
   }
 
   private select(sq: number): void {
+    const changed = sq !== this.selected;
     this.selected = sq;
     if (sq >= 0) this.focused = sq;
     this.render();
+    if (changed) this.onSelect(sq);
   }
 
   private isOwn(sq: number): boolean {
@@ -285,7 +294,9 @@ export class BoardView {
 
   private clearInput(): void {
     this.press = null;
-    this.selected = -1;
     this.layer.querySelector('.dragging')?.classList.remove('dragging', 'touch');
+    if (this.selected < 0) return;
+    this.selected = -1;
+    this.onSelect(-1);
   }
 }

@@ -167,7 +167,7 @@ let exploring = false;
 const board = new BoardView((moves) => {
   if (moves.length === 1) play(moves[0]);
   else askPromotion(moves);
-}, mayPlay);
+}, mayPlay, (sq) => guide.select(sq));
 $('#board').append(board.el);
 
 const guide = new GuideView(play);

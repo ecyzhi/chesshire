@@ -1,11 +1,13 @@
 import { notation } from '../engine/notation';
 import type { Game } from '../engine/game';
+import { squareName, typeOf } from '../engine/position';
 import type { Move } from '../engine/position';
 import { aboutOpening } from '../learn/about';
 import { splitName } from '../learn/book';
 import type { Book } from '../learn/book';
 import { openingOf } from '../learn/narrator';
 import { sayMove } from '../learn/words';
+import { PIECE_NAMES } from './pieces';
 
 const SHORT_LIST = 4;
 
@@ -15,6 +17,9 @@ export class GuideView {
   private next = document.createElement('div');
   private about = document.createElement('div');
   private showAll = false;
+  /** The square of the piece that the list is about, or -1 for every piece. */
+  private selected = -1;
+  private showing: [game: Game, book: Book | null, mayPlay: boolean] | null = null;
 
   /** @param onMove Plays a move that was picked from the list. */
   constructor(private onMove: (move: Move) => void) {
@@ -27,22 +32,40 @@ export class GuideView {
 
   hide(): void {
     this.el.hidden = true;
+    this.showing = null;
   }
 
   /** @param mayPlay Whether the person may play the next move. */
   show(game: Game, book: Book | null, mayPlay: boolean): void {
     this.el.hidden = false;
     this.showAll = false;
+    this.selected = -1;
+    this.showing = [game, book, mayPlay];
     this.showAbout(book ? openingOf(game.moves, book).names : []);
-    this.showNext(game, book, mayPlay);
+    this.showNext(...this.showing);
+  }
+
+  /** Lists only the moves of the piece on this square, or of every piece again for -1. */
+  select(sq: number): void {
+    this.selected = sq;
+    if (this.showing) this.showNext(...this.showing);
   }
 
   private showNext(game: Game, book: Book | null, mayPlay: boolean): void {
     this.next.replaceChildren();
     if (!book || game.result) return;
     const { name } = openingOf(game.moves, book);
-    const known = book.moves(game.position, game.legal).sort((a, b) => b.weight - a.weight);
-    this.next.append(element('h2', 'Known next moves'));
+    const all = book.moves(game.position, game.legal).sort((a, b) => b.weight - a.weight);
+    const piece = this.selected < 0 ? '' : PIECE_NAMES[typeOf(game.position.board[this.selected])];
+    const known = piece ? all.filter(({ move }) => move.from === this.selected) : all;
+    const heading = 'Known next moves';
+    this.next.append(element('h2', piece ? `${heading} for the ${piece} on ${squareName(this.selected)}` : heading));
+    if (all.length && !known.length) {
+      const stuck = !game.movesFrom(this.selected).length;
+      this.next.append(element('p', stuck ? `None. This ${piece} cannot move right now.`
+        : `None. You can still move this ${piece}, but it leaves the named openings.`));
+      return;
+    }
     if (!known.length) {
       this.next.append(element('p', 'None. The named openings end before this position, so play on by the basics: center, pieces out, safe king.'));
       return;
