@@ -10,6 +10,8 @@ import { sayMove, tellMove } from './words';
 export interface Opening {
   /** The last named opening the game went through, in full. */
   name?: string;
+  /** Every named opening on the way, first to last. */
+  names: string[];
   /** How many moves had been played when it got that name, leaving out names that only add detail. */
   namedAt: number;
   /** How many moves the game stayed among the known openings. */
@@ -19,7 +21,7 @@ export interface Opening {
 /** Follows a game through the named openings. */
 export function openingOf(moves: Move[], book: Book): Opening {
   const position = new Position();
-  const opening: Opening = { namedAt: 0, knownTo: 0 };
+  const opening: Opening = { names: [], namedAt: 0, knownTo: 0 };
   moves.forEach((move, i) => {
     position.make(move);
     const name = book.name(position);
@@ -28,6 +30,7 @@ export function openingOf(moves: Move[], book: Book): Opening {
       const before = splitName(opening.name ?? '');
       if (family !== before.family || (branch && branch !== before.branch)) opening.namedAt = i + 1;
       opening.name = name;
+      opening.names.push(name);
     }
     // A game can come back to a known position by another order of moves.
     if (book.weight(position)) opening.knownTo = i + 1;
@@ -62,7 +65,7 @@ export function narrate(game: Game, book: Book | null, you: Color | null): Speec
   if (name) {
     const { family, branch } = splitName(name);
     speech.title = family;
-    if (namedAt > from) speech.note = branch ? `This is now the ${family}, in the branch called ${branch}.` : `This is now called the ${family}.`;
+    if (namedAt > from) speech.note = `Opening name: ${family}${branch ? `, ${branch}` : ''}.`;
   }
   if (knownTo < moves.length && knownTo >= from) {
     speech.note = 'That leaves the named openings, which players call "out of book".';

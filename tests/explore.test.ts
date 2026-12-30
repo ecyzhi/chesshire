@@ -3,9 +3,9 @@ import { Game } from '../src/engine/game';
 import { WHITE } from '../src/engine/position';
 import { notation } from '../src/engine/notation';
 import { Book } from '../src/learn/book';
+import { ABOUT_NAMES, aboutOpening } from '../src/learn/about';
 import { narrate, openingOf } from '../src/learn/narrator';
 import openings from '../src/learn/openings.txt?raw';
-import { Wiki, wikiAddress, wikiTitles } from '../src/learn/wiki';
 
 const book = new Book(openings);
 
@@ -62,40 +62,25 @@ describe('telling what a move does', () => {
   ])('%s', (moves, text) => expect(why(moves)).toContain(text));
 });
 
-describe('the opening book on Wikibooks', () => {
-  it('knows the names of the pages', () => {
-    expect(wikiTitles(['e4', 'e5', 'Bb5+'])).toEqual([
-      'Chess Opening Theory/1. e4', 'Chess Opening Theory/1. e4/1...e5', 'Chess Opening Theory/1. e4/1...e5/2. Bb5',
-    ]);
-    expect(wikiAddress('Chess Opening Theory/1. e4/1...e5')).toBe('https://en.wikibooks.org/wiki/Chess_Opening_Theory/1._e4/1...e5');
+describe('the explanations', () => {
+  const about = (moves: string) => aboutOpening(openingOf(play(moves).moves, book).names)?.name;
+
+  it('all belong to a real opening', () => {
+    const names = openings.split('\n').map((line) => line.split('\t')[0]);
+    // The list names the King's Gambit, Danish Gambit and some others only by how they were answered.
+    for (const entry of ABOUT_NAMES) expect(names.some((n) => n.startsWith(entry)), entry).toBe(true);
   });
 
-  /** Answers like the site, with pages for these names only. */
-  function site(pages: Record<string, string>) {
-    const asked: string[] = [];
-    const get = (async (address: string) => {
-      const params = new URL(address).searchParams;
-      asked.push(params.get('titles')!);
-      return Response.json({ query: { pages: params.get('titles')!.split('|').map((title) => (
-        title in pages ? { title, ...(params.has('prop') && { extract: pages[title] }) } : { title, missing: true })) } });
-    }) as typeof fetch;
-    return { asked, wiki: new Wiki(get) };
-  }
-  const [first, second] = wikiTitles(['e4', 'e5']);
+  it.each([
+    ['e4 e5 Nf3 Nc6 Bc4', 'Italian Game'],
+    ['e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5', 'Italian Game: Two Knights Defense'],
+    ['d4 d5 c4', "Queen's Gambit"],
+    ['d4 d5 c4 e6', "Queen's Gambit Declined"],
+    ['e4 e5 f4 exf4', "King's Gambit"],
+    // Stays with the last one once the game is out of book.
+    ['e4 c5 Ke2 h5 Ke1 h4', 'Sicilian Defense'],
+    ['a3', 'A rare opening'],
+  ])('%s', (moves, name) => expect(about(moves)).toBe(name));
 
-  it('falls back to the last page there is, and asks for nothing twice', async () => {
-    const { asked, wiki } = site({ [first]: 'One', [second]: 'Two' });
-    expect(await wiki.read(['e4', 'e5'])).toEqual({ title: second, html: 'Two', plies: 2 });
-    expect(await wiki.read(['e4', 'e5', 'a3'])).toEqual({ title: second, html: 'Two', plies: 2 });
-    const count = asked.length;
-    expect((await wiki.read(['e4', 'e5', 'a3', 'a6']))?.plies).toBe(2);
-    expect(asked).toHaveLength(count);
-    // Going back finds the earlier page.
-    expect((await wiki.read(['e4']))?.html).toBe('One');
-  });
-
-  it('gives nothing for moves without a page, and fails when there is no internet', async () => {
-    expect(await site({}).wiki.read(['a4'])).toBeNull();
-    await expect(new Wiki(async () => { throw new TypeError('offline'); }).read(['e4'])).rejects.toThrow('offline');
-  });
+  it('says nothing before the first move', () => expect(about('')).toBeUndefined());
 });

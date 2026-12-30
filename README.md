@@ -10,7 +10,7 @@ After the first visit it also opens and plays with no internet, and it can be ad
 - **Middle:** a game that starts after an opening. The Cat names forks, pins, skewers, discovered attacks and back-rank mates as they appear.
 - **Endgame:** five known endings to practise from a set position.
 
-**Explore openings** is a free board where you move both sides. After each move the Cat names the opening and says what the move does, and below the board are the known next moves and the page from [Chess Opening Theory](https://en.wikibooks.org/wiki/Chess_Opening_Theory) on Wikibooks (CC BY-SA 4.0). The same guide follows standard games, where a switch turns it off, and the opening and middle lessons. The Wikibooks text needs the internet, except for pages that were read before.
+**Explore openings** is a free board where you move both sides. After each move the Cat names the opening and says what the move does, and below the board are what the opening is about and the known next moves. The same guide follows standard games, where a switch turns it off, and the opening and middle lessons.
 
 ## Develop
 
@@ -26,7 +26,7 @@ npm run build   # type check and build into dist/
 - `src/engine` has the chess rules. It does not touch the page, so it can also run in a web worker.
 - `src/ai` has the computer player. It runs in a web worker, and its levels are set in `search.ts`.
 - `src/learn` has the learning mode. The lessons are in `lessons.ts`, and `coach.ts` decides what the Cat says. `openings.txt` comes from the [Lichess opening list](https://github.com/lichess-org/chess-openings) (CC0); `scripts/build-openings.mjs` makes it again.
-- `src/learn/narrator.ts` names the opening of any game, `src/learn/wiki.ts` reads Wikibooks, and `src/ui/guide.ts` shows both.
+- `src/learn/narrator.ts` names the opening of any game, `src/learn/about.ts` has the explanations, and `src/ui/guide.ts` shows both.
 - `src/offline/sw.js` keeps every file of the site on the device. `scripts/offline.mjs` lists the files when the site is built, so `npm run dev` has no offline copy. After a new version is published, the next visit downloads it and the visit after that shows it.
 - `src/ui` has the board and the piece artwork.
 

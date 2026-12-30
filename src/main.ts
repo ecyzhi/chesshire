@@ -177,7 +177,7 @@ function mayPlay(): boolean {
   return !versus || game.turn === versus.you;
 }
 
-/** Whether the Cat and the opening book follow this game. A lesson's endgame has no opening. */
+/** Whether the Cat and the guide follow this game. A lesson's endgame has no opening. */
 function guided(): boolean {
   return coach ? coach.learning.phase !== 'endgame' : exploring || guideOn.checked;
 }
@@ -459,7 +459,7 @@ function showSetupOptions(): void {
   $('#opening-label').textContent = phase === 'middlegame' ? 'Start after the opening' : 'Opening';
   const lesson = LESSONS[phase].find(({ id }) => id === (phase === 'endgame' ? endgame : opening))!;
   $('#about').textContent = mode === 'explore'
-    ? 'Move the pieces for both sides. After each move you see the name of the opening, the known next moves, and the page from the opening book.'
+    ? 'Move the pieces for both sides. After each move you see the name of the opening, what each side wants, and the known next moves.'
     : phase === 'middlegame'
     ? 'The opening is already played. The Cat points out forks, pins and other patterns as they appear.'
     : lesson.about;

@@ -92,7 +92,6 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
 }
 #guide { grid-area: guide; min-width: 0; padding: 1rem; border-radius: 1rem; background: var(--cream); }
 #guide h2 { font-size: 1.125rem; line-height: 1.2; }
-#guide .full-name { font-weight: 700; margin-bottom: 0.75rem; }
 .next ol { list-style: none; padding: 0; margin-top: 0.5rem; }
 .next li button {
   display: grid;
@@ -114,15 +113,11 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
 .next small { display: block; font-size: 0.875rem; }
 .next .lines { font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .more { min-height: 2.75rem; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; }
-.wiki { margin-top: 1.25rem; overflow-wrap: anywhere; }
-.wiki[aria-busy] { opacity: 0.55; }
-.next:empty + .wiki { margin-top: 0; }
-.wiki h3 { font-size: 1rem; margin-top: 1rem; }
-.wiki > :is(p, ul, ol, dl, blockquote) { margin-top: 0.625rem; }
-.wiki :is(ul, ol) { padding-left: 1.25rem; }
-.wiki .behind { font-weight: 700; }
-.credit { font-size: 0.875rem; }
-.wiki a { color: inherit; }
+.about > * + * { margin-top: 0.5rem; }
+.about h3 { font-size: 1rem; }
+.about h3 + p { margin-top: 0; }
+.about:not(:empty) + .next { margin-top: 1.25rem; }
+#guide .small { font-size: 0.875rem; }
 
 .side { display: flex; align-items: center; gap: 0.75rem; height: 2.25rem; }
 .side h2 {
