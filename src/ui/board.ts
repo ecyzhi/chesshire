@@ -4,7 +4,7 @@ import {
 import type { Color, Move, Piece } from '../engine/position';
 import type { Game } from '../engine/game';
 import { GRIN_ONLY } from './cat';
-import { pieceName, pieceSvg } from './pieces';
+import { pieceName, pieceArt } from './pieces';
 
 interface Shown {
   sq: number;
@@ -83,7 +83,7 @@ export class BoardView {
   private addPiece(p: Piece, sq: number): void {
     const el = document.createElement('div');
     el.className = 'piece';
-    el.innerHTML = pieceSvg(p);
+    el.innerHTML = pieceArt(p);
     this.layer.append(el);
     this.shown.push({ sq, el });
   }
@@ -101,7 +101,7 @@ export class BoardView {
     const moved = this.shown.find((s) => s.sq === move.from)!;
     moved.sq = move.to;
     if (move.promotion) {
-      moved.el.innerHTML = pieceSvg(move.promotion | colorOf(move.piece));
+      moved.el.innerHTML = pieceArt(move.promotion | colorOf(move.piece));
     }
     if (move.rook) this.shown.find((s) => s.sq === move.rook!.from)!.sq = move.rook.to;
     this.render();
@@ -112,7 +112,7 @@ export class BoardView {
     this.clearInput();
     const moved = this.shown.find((s) => s.sq === move.to)!;
     moved.sq = move.from;
-    if (move.promotion) moved.el.innerHTML = pieceSvg(move.piece);
+    if (move.promotion) moved.el.innerHTML = pieceArt(move.piece);
     if (move.rook) this.shown.find((s) => s.sq === move.rook!.to)!.sq = move.rook.from;
     if (move.captured) this.addPiece(move.captured, move.capturedOn);
     this.render();

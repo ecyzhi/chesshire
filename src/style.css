@@ -1,11 +1,16 @@
 :root {
   --mint: #cfe5d8;
   --plum: #35193f;
-  --cream: #fffdf5;
-  --moss: #6fa58c;
-  --pale: #edf4e4;
-  --marmalade: #f5b83d;
-  --pink: #c9265f;
+  --cream: #fdf5e5;
+  --moss: #a4d0ba;
+  --pale: #f3e5d2;
+  --taupe: #d6bba3;
+  --marmalade: #fed581;
+  --honey: #d9a650;
+  --orange: #f5b459;
+  --violet: #8a67a8;
+  --pink: #d9486f;
+  --paw: url('./ui/art/paw.webp') center / contain no-repeat;
   --font: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   color: var(--plum);
   background: var(--mint);
@@ -19,12 +24,12 @@ button { cursor: pointer; }
 
 /* Phone first: one column, with the board as large as the screen allows. */
 #app {
-  --board: max(15.5rem, min(100vw - 1rem, 100dvh - 20rem, 46rem));
+  --board: max(15rem, min((100vw - 0.5rem) / 1.1, 100dvh - 22.5rem, 44rem));
   min-height: 100dvh;
   padding: max(0.75rem, env(safe-area-inset-top)) 0.5rem max(0.75rem, env(safe-area-inset-bottom));
   display: grid;
   /* On a short screen the board shrinks, but the rows around it keep their width. */
-  grid-template-columns: max(var(--board), min(100vw - 1rem, 24rem));
+  grid-template-columns: max(var(--board) * 1.05, min(100vw - 1rem, 24rem));
   grid-template-areas: 'header' 'status' 'top' 'board' 'bottom' 'moves' 'options' 'guide';
   justify-content: center;
   /* The spare height goes above the status and below the switch, so the board sits in the middle. */
@@ -33,74 +38,103 @@ button { cursor: pointer; }
 }
 
 header { grid-area: header; display: flex; align-items: center; justify-content: space-between; }
-h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
+h1 { display: flex; align-items: center; gap: 0.375rem; min-width: 0; }
+h1 .cat { width: 3.75rem; }
+.wordmark { width: clamp(7rem, 41vw, 11rem); height: auto; }
 #message { grid-area: status; align-self: end; }
 #status { font-size: 1.375rem; font-weight: 700; line-height: 1.2; }
 #top { grid-area: top; }
 #bottom { grid-area: bottom; }
 #board { grid-area: board; }
 
+/* The buttons and cards are pictures whose corners keep their size while the middle stretches. */
 .button {
+  position: relative;
+  isolation: isolate;
   min-height: 2.75rem;
-  padding: 0 1.125rem;
-  border: 2px solid var(--plum);
+  padding: 0 1.375rem 0.25rem;
+  border: 1px solid transparent;
+  border-image: url('./ui/art/button.webp') 38 50 36 50 fill / 1.36rem 1.79rem 1.29rem;
   border-radius: 1.375rem;
-  background: none;
+  /* Under the picture, or thin gaps show between its parts at some zoom levels. */
+  background: linear-gradient(var(--cream), var(--cream)) center / calc(100% - 1.5rem) calc(100% - 1rem) no-repeat;
   font-weight: 700;
   white-space: nowrap;
 }
-.button:hover { background: var(--pale); }
-.button.primary { background: var(--plum); color: var(--cream); }
-.button.primary:hover { background: #4d2a5a; }
+.button:enabled:hover { filter: brightness(1.04) saturate(1.2); }
+.button:enabled:active { translate: 0 1px; }
+.button.primary {
+  min-height: 3.5rem;
+  padding: 0.625rem 1.5rem 0;
+  border-image: url('./ui/art/button-dark.webp') 52 62 40 fill / 1.86rem 2.2rem 1.43rem;
+  background: linear-gradient(#613969, #613969) center 60% / calc(100% - 1.5rem) calc(100% - 1.75rem) no-repeat;
+  color: var(--cream);
+}
+.button.primary:enabled:hover { filter: brightness(1.2); }
+#new-game { flex: none; }
+/* The taller button must not push the board down when a game ends. */
+#new-game.primary { margin-block: -0.375rem; }
+#new-game:not(.primary)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0.3rem;
+  right: 0.625rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  background: var(--taupe);
+  mask: var(--paw);
+}
 
-/* While learning, the message is what the Cat says, so it sits in a bubble above the Cat. */
+/* While learning, the message is what the Cat says, on a card with ears and a kitten looking over its edge. */
 #app.learning {
-  --board: max(15.5rem, min(100vw - 1rem, 100dvh - 25rem, 46rem));
+  --board: max(15rem, min((100vw - 0.5rem) / 1.1, 100dvh - 28.5rem, 44rem));
   grid-template-rows: auto 1fr repeat(5, auto);
+}
+.learning #message, #promotion {
+  border: 1px solid transparent;
+  border-image: url('./ui/art/card.webp') 60 118 40 fill / 2.14rem 4.21rem 1.43rem;
+  background: linear-gradient(var(--cream), var(--cream)) center bottom 0.5rem / calc(100% - 1rem) calc(100% - 2.25rem) no-repeat;
 }
 .learning #message {
   position: relative;
-  min-height: 9.25rem;
-  padding: 0.75rem 1rem;
-  border-radius: 1rem;
-  background: var(--cream);
+  min-height: 10rem;
+  padding: 1.75rem 1.125rem 1rem;
+  margin-top: -0.5rem;
 }
 .learning #message::after {
   content: '';
   position: absolute;
-  top: 100%;
-  left: 1.125rem;
-  border: 0.625rem solid transparent;
-  border-top-color: var(--cream);
-  border-bottom: 0;
+  right: 1rem;
+  bottom: 0;
+  width: 4.64rem;
+  height: 2.79rem;
+  background: url('./ui/art/kitten.webp') center / contain no-repeat;
 }
+/* Keeps the end of the text clear of the kitten. */
+.learning #speech::after { content: ''; display: inline-block; width: 5rem; height: 1.25rem; vertical-align: bottom; }
 #app.guided.learning { grid-template-rows: repeat(8, auto); }
 .learning .moves { gap: 0.5rem; }
-#speech { margin-top: 0.25rem; line-height: 1.35; text-wrap: pretty; }
+#speech { margin-top: 0.25rem; line-height: 1.35; }
 #speech strong { font-weight: 800; }
-
-/* The Cat sits in the bubble when no side of the board is the Cat's. */
-#cat { float: left; margin: 0 0.75rem 0 -0.25rem; }
-#cat .cat { width: 3rem; height: 3rem; }
-#message:has(#cat:not([hidden]))::after { display: none; }
 
 /* With the guide, the page goes on below the board, so nothing is centered. */
 #app.guided {
-  --board: max(15.5rem, min(100vw - 1rem, 100dvh - 23rem, 46rem));
+  --board: max(15rem, min((100vw - 0.5rem) / 1.1, 100dvh - 25.5rem, 44rem));
   grid-template-rows: repeat(8, auto);
   align-content: start;
 }
 /* The free board has no Cat: the name of the opening, and a line that is kept for its branch. */
-#app.exploring { --board: max(15.5rem, min(100vw - 1rem, 100dvh - 21rem, 46rem)); }
+#app.exploring { --board: max(15rem, min((100vw - 0.5rem) / 1.1, 100dvh - 23.5rem, 44rem)); }
 .exploring #speech { min-height: 1.35em; margin-top: 0; }
 .latest-move strong { font-weight: 800; }
 .latest-move:not([hidden]) + :not(:empty), .latest-move:not([hidden]) + :empty + .next { margin-top: 0.75rem; }
-#guide { grid-area: guide; min-width: 0; padding: 1rem; border-radius: 1rem; background: var(--cream); }
+#guide { grid-area: guide; min-width: 0; padding: 1rem; border: 4px solid var(--taupe); border-radius: 1.25rem; background: var(--cream); }
 #guide h2 { font-size: 1.125rem; line-height: 1.2; }
 .next ol { list-style: none; padding: 0; margin-top: 0.5rem; }
 .next li button {
   display: grid;
-  grid-template-columns: 3.25rem 1fr auto;
+  grid-template-columns: minmax(4.25rem, auto) 1fr auto;
   align-items: center;
   gap: 0.5rem;
   width: 100%;
@@ -113,11 +147,22 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
   text-align: left;
   line-height: 1.2;
 }
+.next li b { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; }
+.next li b::after, .more::after {
+  content: '';
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  background: var(--taupe);
+  mask: var(--paw);
+}
+.next li button:enabled:hover b::after { background: var(--honey); }
 .next li button:enabled:hover { background: var(--marmalade); }
 .next li button:disabled { cursor: default; }
 .next small { display: block; font-size: 0.875rem; }
 .next .lines { font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.more { min-height: 2.75rem; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; }
+.more { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0; border: 0; background: none; font-weight: 700; }
+.more:hover { text-decoration: underline; }
 .about > * + * { margin-top: 0.5rem; }
 .about h3 { font-size: 1rem; }
 .about h3 + p { margin-top: 0; }
@@ -126,15 +171,21 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
 
 .side { display: flex; align-items: center; gap: 0.75rem; height: 2.25rem; }
 .side h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.25rem;
   font-size: 1rem;
-  font-weight: 600;
-  padding: 0.25rem 0.75rem;
-  border-radius: 1rem;
-  background: var(--pale);
+  font-weight: 500;
+  padding: 0 0.875rem;
+  border: 2px solid var(--taupe);
+  border-radius: 1.125rem;
+  background: var(--cream);
 }
-.side.active h2 { background: var(--marmalade); font-weight: 800; }
+.side h2 .cat { width: 2.375rem; margin-left: -0.5rem; }
+.side.active h2 { background: var(--orange); border-color: var(--orange); font-weight: 700; }
 .taken { display: flex; min-width: 0; }
-.taken .art { width: 1.375rem; height: 1.375rem; margin-right: -0.375rem; }
+.taken .art { width: 1.75rem; height: 1.75rem; margin-right: -0.625rem; }
 
 .moves { grid-area: moves; display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
 .moves ol {
@@ -146,84 +197,100 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
   align-items: center;
   overflow: auto;
   padding: 0 0.75rem;
-  border-radius: 0.5rem;
-  background: var(--pale);
+  border: 2px solid var(--taupe);
+  border-radius: 1rem;
+  background: var(--cream);
   list-style: none;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.moves ol:empty { background: var(--cream) url('./ui/art/yarn.webp') right 0.625rem bottom 0.25rem / 4.25rem auto no-repeat; }
 .moves b { font-weight: 500; }
 .moves span { font-weight: 600; }
 .moves .latest { font-weight: 800; }
-.button:disabled { opacity: 0.45; cursor: default; background: none; }
+.button:disabled { color: #7c6277; cursor: default; }
 
 .options { grid-area: options; align-self: start; }
 .switch { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; cursor: pointer; }
 .switch input {
   appearance: none;
+  position: relative;
   width: 2.75rem;
   height: 1.625rem;
   flex: none;
   border: 2px solid var(--plum);
   border-radius: 1rem;
+  background: var(--cream);
   cursor: pointer;
 }
+.switch input::before, .switch input::after { content: ''; position: absolute; transition: transform 0.15s; }
 .switch input::before {
-  content: '';
-  display: block;
-  width: 1rem;
-  height: 1rem;
-  margin: 3px;
+  inset: 1px auto 1px 1px;
+  aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--plum);
-  transition: transform 0.15s;
+  background: var(--taupe);
 }
-.switch input:checked { background: var(--marmalade); }
-.switch input:checked::before { transform: translateX(1.125rem); }
+.switch input::after {
+  top: 0.25rem;
+  left: 0.25rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  background: var(--cream);
+  mask: var(--paw);
+}
+.switch input:checked { background: var(--taupe); }
+.switch input:checked::before { background: var(--cream); transform: translateX(1.125rem); }
+.switch input:checked::after { background: var(--taupe); transform: translateX(1.125rem); }
 
 .board {
   position: relative;
-  margin: 0 auto;
+  /* Room for the frame, which is drawn around the squares. */
+  margin: calc(var(--board) * 0.062) auto calc(var(--board) * 0.051);
   display: grid;
   grid-template: repeat(8, 1fr) / repeat(8, 1fr);
   width: var(--board);
   height: var(--board);
-  border-radius: 0.5rem;
+  background: linear-gradient(var(--cream), var(--cream)) center / 97% 97% no-repeat;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.cell { position: relative; padding: 0; border: 0; min-width: 0; -webkit-tap-highlight-color: transparent; }
-.cell.light { background: var(--pale); }
+.board::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -6.17% -4.85% -5.07%;
+  background: url('./ui/art/board.webp') center / 100% 100% no-repeat;
+}
+.cell { position: relative; border-radius: 11%; padding: 0; border: 0; min-width: 0; -webkit-tap-highlight-color: transparent; }
+.cell.light { background: var(--cream); }
 .cell.dark { background: var(--moss); }
-.cell:nth-child(1) { border-top-left-radius: 0.5rem; }
-.cell:nth-child(8) { border-top-right-radius: 0.5rem; }
-.cell:nth-child(57) { border-bottom-left-radius: 0.5rem; }
-.cell:nth-child(64) { border-bottom-right-radius: 0.5rem; }
-.cell.last.light { background: #f8dc94; }
-.cell.last.dark { background: #dcb352; }
+.cell.last.light { background: #fde3a5; }
+.cell.last.dark { background: #ebc468; }
 .cell.selected.selected { background: var(--marmalade); }
 .cell.check.check { background: var(--pink); }
 .cell:focus-visible { z-index: 1; outline-offset: -3px; }
 
+/* The letters and digits stand in the frame. */
 .cell::before, .cell::after {
   position: absolute;
-  font-size: clamp(0.5rem, calc(var(--board) / 46), 0.875rem);
-  font-weight: 700;
+  font-size: max(0.6rem, calc(var(--board) * 0.021));
+  font-weight: 600;
   line-height: 1;
+  color: #3f7a61;
 }
-.cell::before { content: attr(data-rank); top: 5%; left: 6%; }
-.cell::after { content: attr(data-file); bottom: 5%; right: 6%; }
+.cell::before { content: attr(data-rank); top: 50%; right: 100%; translate: 0 -50%; width: 28%; text-align: center; }
+.cell::after { content: attr(data-file); top: 100%; left: 0; width: 100%; padding-top: 2%; text-align: center; }
 
 /* Where the selected piece can go: a dot, or a ring around a piece to capture. */
 .cell.target { background-image: radial-gradient(circle, rgb(53 25 63 / 0.55) 16%, transparent 17.5%); }
 .cell.capture { background-image: radial-gradient(circle closest-side, transparent 82%, rgb(53 25 63 / 0.6) 84% 97%, transparent 99%); }
 
 .pieces, .arrows { position: absolute; inset: 0; pointer-events: none; }
-.arrows { width: 100%; height: 100%; fill: #a34f86; stroke: var(--cream); stroke-width: 0.04; opacity: 0.9; }
+.arrows { width: 100%; height: 100%; fill: var(--violet); stroke: var(--cream); stroke-width: 0.04; opacity: 0.9; }
 .piece { position: absolute; width: 12.5%; height: 12.5%; transition: transform 0.2s ease-out; }
-.piece .art { width: 100%; height: 100%; padding: 2% 6% 10%; }
+.piece .art { width: 100%; height: 100%; padding: 1% 1% 3%; }
 .piece.dragging { z-index: 2; transition: none; }
 .piece.dragging .art { scale: 1.15; }
 /* Lift the piece clear of the finger. */
@@ -231,7 +298,7 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
 /* Captured pieces fade away like the cat. */
 .piece.vanish .art { animation: vanish 0.45s ease-in forwards; }
 .piece.vanish { z-index: 1; }
-.piece.vanish .cat { position: absolute; inset: 0; animation: grin 0.9s ease-in-out forwards; }
+.piece.vanish .cat { position: absolute; inset: 0; margin: auto; animation: grin 0.9s ease-in-out forwards; }
 @keyframes vanish { to { opacity: 0; } }
 /* The grin drifts up, clear of the piece that made the capture. */
 @keyframes grin {
@@ -240,99 +307,166 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
   100% { opacity: 0; transform: translateY(-105%); }
 }
 
-.cat { display: block; stroke-linecap: round; stroke-linejoin: round; }
-.cat .fur { fill: #a34f86; }
-.cat .stripes { fill: none; stroke: var(--plum); stroke-width: 6; }
-.cat .eye { fill: var(--marmalade); }
-.cat .pupils { fill: none; stroke: var(--plum); stroke-width: 4; }
-.cat .grin { fill: var(--cream); stroke: var(--plum); stroke-width: 4; }
-.cat .teeth { fill: none; stroke-width: 3; }
-.side .cat { width: 2.75rem; height: 2.75rem; margin: -0.25rem -0.25rem -0.25rem 0; flex: none; }
+.cat { position: relative; display: block; flex: none; aspect-ratio: 218 / 170; }
+.cat img { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* On its own, the grin is drawn larger. */
+.side .grin { transition: scale 0.4s; }
+.side.thinking .grin, .piece.vanish .grin { scale: 1.5; transform-origin: 50% 75%; }
 /* The computer has gone off to think, and has left its grin. */
 .side .face { animation: appear 0.4s; }
 .side.thinking .face { opacity: 0; animation: vanish 0.4s; }
 @keyframes appear { from { opacity: 0; } }
 
-.art { display: block; overflow: visible; stroke-width: 4.5; stroke-linejoin: round; stroke-linecap: round; }
-.art.white { fill: var(--cream); stroke: var(--plum); }
-.art.black { fill: var(--plum); stroke: var(--plum); }
-.art .d, .art .cross { fill: none; }
-.art .cross { stroke-width: 7; }
-.art .dot { stroke: none; }
-.art.white .dot { fill: var(--plum); }
-.art.black .dot { fill: var(--cream); }
-.art.black .d { stroke: var(--cream); stroke-width: 3.5; }
+.art { display: block; }
 
 [hidden] { display: none !important; }
 
 dialog {
   margin: auto;
-  width: min(24rem, 100vw - 2rem);
-  padding: 1.25rem;
-  border: 0;
-  border-radius: 1rem;
-  background: var(--cream);
+  width: min(24rem, 100vw - 1rem);
+  max-height: none;
+  padding: 2.5rem 1.25rem 1.25rem;
+  border: 1px solid transparent;
+  overflow: visible;
+  background: none;
   color: var(--plum);
 }
+#setup {
+  border-image: url('./ui/art/panel.webp') 140 152 137 142 fill / 5rem 5.43rem 4.89rem 5.07rem;
+  background: linear-gradient(var(--cream), var(--cream)) center bottom 0.5rem / calc(100% - 1rem) calc(100% - 2.5rem) no-repeat;
+}
+#promotion { padding: 2rem 1.25rem 1.5rem; }
 dialog::backdrop { background: rgb(53 25 63 / 0.45); }
-dialog h2 { font-size: 1.25rem; line-height: 1.2; margin-bottom: 0.5rem; }
-.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1.25rem; }
+dialog h2 { font-size: 1.375rem; line-height: 1.2; margin-bottom: 0.5rem; }
+/* A tall form scrolls inside the panel, so the ears stay in view. */
+#setup form { max-height: calc(100dvh - 5rem); overflow: hidden auto; margin: 0 -0.375rem; padding: 0 0.375rem 0.5rem; }
+.actions { display: flex; align-items: end; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1.25rem; }
 fieldset { border: 0; padding: 0; margin-top: 1rem; min-width: 0; }
-legend { padding: 0; margin-bottom: 0.375rem; font-weight: 600; }
-.segments { display: flex; border: 2px solid var(--plum); border-radius: 1.375rem; overflow: hidden; }
+legend { padding: 0; margin-bottom: 0.375rem; font-weight: 700; }
+.segments { display: flex; border-radius: 1rem; }
 .segments label { flex: 1 1 auto; position: relative; cursor: pointer; }
-.segments label + label { border-left: 2px solid var(--plum); }
-.segments input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.segments span { display: grid; place-items: center; min-height: 2.75rem; padding: 0 0.75rem; text-align: center; line-height: 1.15; }
+.segments label + label { margin-left: -2px; }
+.segments input { position: absolute; z-index: 2; inset: 0; opacity: 0; cursor: pointer; }
+.segments span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--taupe);
+  text-align: center;
+  line-height: 1.15;
+}
+.segments label:first-child span { border-radius: 1rem 0 0 1rem; }
+.segments label:last-child span { border-radius: 0 1rem 1rem 0; }
 .segments label:hover span { background: var(--pale); }
-.segments label:has(:disabled), .segments input:disabled { cursor: default; }
-.segments input:disabled + span { background: none; opacity: 0.6; }
-.segments input:checked + span { background: var(--marmalade); font-weight: 700; }
+.segments input:checked + span { z-index: 1; background: var(--marmalade); border-color: var(--honey); font-weight: 700; }
+/* What the kit draws on the chosen part. */
+.segments [value='learn']:checked + span::before, .segments [value='learn']:checked + span::after,
+.segments [name='phase']:checked + span::after { content: ''; position: absolute; bottom: 0; }
+.segments [value='learn']:checked + span::before {
+  left: 0;
+  width: 1.5rem;
+  height: 1.3125rem;
+  background: url('./ui/art/high-five.webp') center / contain no-repeat;
+}
+.segments [value='learn']:checked + span::after {
+  right: 0.125rem;
+  width: 1.5rem;
+  height: 1.25rem;
+  background: url('./ui/art/cat-lines.webp') center / contain no-repeat;
+}
+.segments [name='phase']:checked + span::after {
+  right: 0.25rem;
+  bottom: 0.125rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  background: var(--honey);
+  mask: var(--paw);
+}
 .segments:has(:focus-visible) { outline: 3px solid var(--plum); outline-offset: 2px; }
 .segments input:focus-visible { outline: none; }
 #setup-warning { margin-top: 1rem; }
-.field { display: block; margin-top: 1rem; font-weight: 600; }
+.field { display: block; margin-top: 1rem; font-weight: 700; }
 .field select {
   display: block;
   width: 100%;
   min-height: 3rem;
   margin-top: 0.375rem;
-  padding: 0 0.75rem;
-  border: 2px solid var(--plum);
-  border-radius: 1.375rem;
-  background: var(--cream);
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  padding: 0 3.75rem 0 1rem;
+  border: 2px solid var(--taupe);
+  border-radius: 1rem;
+  background: var(--cream) url('./ui/art/tail.webp') right 0.75rem center / 2.75rem auto no-repeat;
   color: inherit;
   font: inherit;
+  font-weight: 500;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
-#about { margin-top: 0.5rem; }
+#about {
+  position: relative;
+  margin-top: 1rem;
+  padding: 0.625rem 0.75rem;
+  border: 2px solid var(--taupe);
+  border-radius: 1rem;
+  background: var(--pale);
+  line-height: 1.35;
+}
+/* Under a lesson, the box hangs from the list above it. */
+[data-show='learn']:not([hidden]) ~ #about { margin-top: -1rem; padding-top: 1.5rem; }
+#about::before {
+  content: '';
+  position: absolute;
+  right: 0.375rem;
+  bottom: -5px;
+  width: 3rem;
+  height: 1.96rem;
+  background: url('./ui/art/kitten-happy.webp') center / contain no-repeat;
+}
+#about::after { content: ''; display: inline-block; width: 3rem; height: 1rem; }
 
 .choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-top: 0.75rem; }
-.choices button { padding: 0.5rem; border: 0; border-radius: 0.5rem; background: var(--moss); font-weight: 700; }
+.choices button { padding: 0.375rem; border: 0; border-radius: 0.75rem; background: var(--moss); font-weight: 700; }
 .choices button:hover { background: var(--marmalade); }
 .choices span::first-letter { text-transform: uppercase; }
 .choices span { display: block; }
+.choices .art { width: 100%; }
+
+@media (max-height: 44rem) {
+  /* The form scrolls here, so its text must not run over the paw prints. */
+  #setup form { background: var(--cream); }
+}
+@media (max-width: 22.5rem) {
+  h1 .cat { width: 3rem; }
+  .wordmark { width: 6.75rem; }
+  header .button { padding-inline: 1rem; }
+  .segments span { padding-inline: 0.375rem; }
+  .segments [value='learn']:checked + span { padding-bottom: 1.125rem; }
+}
 
 /* Wide screens: the board on the left, everything else beside it. */
 @media (min-aspect-ratio: 1/1) and (min-width: 36rem) {
   #app {
-    --board: max(16rem, min(100dvh - 2rem, 100vw - 18rem, 54rem));
-    padding: 1rem;
-    grid-template-columns: var(--board) minmax(14rem, 18rem);
+    --board: max(15rem, min((100dvh - 1.5rem) / 1.12, (100vw - 18rem) / 1.1, 50rem));
+    padding: 0.75rem 1rem;
+    grid-template-columns: calc(var(--board) * 1.1) minmax(14rem, 18rem);
     grid-template-rows: auto auto auto minmax(3rem, 1fr) auto auto;
     grid-template-areas: 'board top' 'board header' 'board status' 'board moves' 'board options' 'board bottom';
     align-content: center;
     column-gap: clamp(1rem, 3vw, 2.5rem);
   }
   #app.learning {
-    --board: max(16rem, min(100dvh - 2rem, 100vw - 18rem, 54rem));
+    --board: max(15rem, min((100dvh - 1.5rem) / 1.12, (100vw - 18rem) / 1.1, 50rem));
     grid-template-rows: auto auto auto minmax(3rem, 1fr) auto auto;
   }
-  .learning #message::after { display: none; }
   /* The guide takes the height that is left beside the board, and scrolls in it. */
   #app.guided, #app.guided.learning, #app.guided.exploring {
-    --board: max(16rem, min(100dvh - 2rem, 100vw - 21rem, 54rem));
-    grid-template-columns: var(--board) minmax(17rem, 24rem);
+    --board: max(15rem, min((100dvh - 1.5rem) / 1.12, (100vw - 21rem) / 1.1, 50rem));
+    grid-template-columns: calc(var(--board) * 1.1) minmax(17rem, 24rem);
     grid-template-areas: 'board top' 'board header' 'board status' 'board moves' 'board guide' 'board options' 'board bottom';
     grid-template-rows: auto auto auto 4rem minmax(11rem, 1fr) auto auto;
     align-content: center;
@@ -347,7 +481,8 @@ legend { padding: 0; margin-bottom: 0.375rem; font-weight: 600; }
   #message { align-self: start; margin-top: 0.5rem; }
 }
 @media (min-aspect-ratio: 1/1) and (min-width: 60rem) and (min-height: 34rem) {
-  h1 { font-size: 2.5rem; }
+  h1 .cat { width: 5rem; }
+  .wordmark { width: 12.5rem; }
   #status { font-size: 1.75rem; }
   .moves { flex-direction: column; }
   .moves ol { width: 100%; height: auto; min-height: 0; }
