@@ -493,3 +493,8 @@ if (!resumeGame()) {
   begin(new Game(), null);
   $('#new-game').click();
 }
+
+// Keeps a copy of the game on the device, so that it opens with no internet. See offline/sw.js.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => { /* the game still works online */ });
+}
