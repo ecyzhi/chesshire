@@ -1,6 +1,6 @@
 import { VALUES } from '../ai/evaluate';
 import {
-  KING, PAWN, ROOK, WHITE, BISHOP, KNIGHT, colorOf, fileOf, onBoard, other, rankOf, square, squareName, typeOf,
+  KING, PAWN, QUEEN, ROOK, WHITE, BISHOP, KNIGHT, colorOf, fileOf, onBoard, other, rankOf, square, squareName, typeOf,
 } from '../engine/position';
 import type { Color, Move, Position } from '../engine/position';
 import { PIECE_NAMES } from '../ui/pieces';
@@ -141,6 +141,64 @@ export function whyMove(position: Position, move: Move, plies: number): string {
   if (phase === 'endgame' && type === KING) return 'In an endgame the king is a strong piece, so use it.';
   return 'I looked a few moves ahead, and this comes out best for you.';
 }
+
+/**
+ * What a move of either side does, once it has been made. It names the sides by their
+ * color, and says nothing when nothing simple is true of the move.
+ */
+export function tellMove(position: Position, move: Move, plies: number): string {
+  const us = colorOf(move.piece);
+  const [we, they] = us === WHITE ? ['White', 'Black'] : ['Black', 'White'];
+  const type = typeOf(move.piece);
+  const name = PIECE_NAMES[type];
+  const { board } = position;
+  const replies = position.legalMoves();
+  const check = position.inCheck();
+  const tactic = findTactic(position, move);
+  if (check && !replies.length) {
+    return tactic?.kind === 'back-rank'
+      ? `Checkmate. The king was shut in behind its own pawns, which is called a back-rank mate.` : 'Checkmate.';
+  }
+  const at = (sq: number) => PIECE_NAMES[typeOf(board[sq])];
+  if (tactic?.kind === 'fork') return `A fork: it attacks the ${list(position, tactic.targets)} at the same time.`;
+  if (tactic?.kind === 'discovered') {
+    return `A discovered ${typeOf(board[tactic.target]) === KING ? 'check' : 'attack'}: it uncovers the ${at(tactic.by)} behind it, which now attacks the ${at(tactic.target)}.`;
+  }
+  if (tactic?.kind === 'skewer') return `A skewer: when the ${at(tactic.front)} moves away, the ${at(tactic.behind)} behind it can be taken.`;
+  if (move.captured) {
+    const taken = PIECE_NAMES[typeOf(move.captured)];
+    const back = replies.some((m) => m.captured && m.capturedOn === move.to);
+    return back ? `${we} takes a ${taken}, and ${they} can take back.` : `${we} takes a ${taken}, and ${they} cannot take back.`;
+  }
+  if (tactic?.kind === 'pin') {
+    return typeOf(board[tactic.behind]) === KING
+      ? `A pin: the ${at(tactic.front)} may not leave this line, because the king is behind it.`
+      : `A pin: if the ${at(tactic.front)} leaves this line, the ${at(tactic.behind)} behind it can be taken.`;
+  }
+  if (move.promotion) return `The pawn becomes a ${PIECE_NAMES[move.promotion]}.`;
+  if (move.rook) return 'It tucks the king away and brings a rook toward the middle.';
+  if (check) return `It gives check, so ${they} has to deal with that first.`;
+  const attacked = threats(position, move.to);
+  if (attacked.length) return `It attacks the ${list(position, attacked)}.`;
+  if (phaseOf(position, plies) === 'opening') {
+    const home = rankOf(move.from) === (us === WHITE ? 0 : 7);
+    if (isMinor(move.piece) && home) {
+      const center = CENTER.some((sq) => attacks(position, move.to, sq));
+      return `It brings the ${name} into play${center ? ', where it watches the center' : ''}.`;
+    }
+    if (type === PAWN && CENTER.includes(move.to)) return 'It takes space in the center.';
+    if (type === PAWN && opensBishop(position, move)) return 'It opens the way for a bishop.';
+    if (type === PAWN && CENTER.some((sq) => pawnGuards(move, sq))) return 'It watches a center square from the side.';
+    if (type === QUEEN && home) return 'The queen comes out early, where smaller pieces can chase it.';
+    if (type === KING) return `${we} can no longer castle after moving the king.`;
+    if (type === PAWN) return 'It does little for the center.';
+  }
+  return '';
+}
+
+const pawnGuards = (move: Move, sq: number) =>
+  rankOf(sq) - rankOf(move.to) === (colorOf(move.piece) === WHITE ? 1 : -1)
+  && Math.abs(fileOf(sq) - fileOf(move.to)) === 1;
 
 /** True if the knight or bishop on `from` attacks `to`, whatever stands there. */
 function attacks(position: Position, from: number, to: number): boolean {

@@ -25,7 +25,7 @@ button { cursor: pointer; }
   display: grid;
   /* On a short screen the board shrinks, but the rows around it keep their width. */
   grid-template-columns: max(var(--board), min(100vw - 1rem, 24rem));
-  grid-template-areas: 'header' 'status' 'top' 'board' 'bottom' 'moves' 'options';
+  grid-template-areas: 'header' 'status' 'top' 'board' 'bottom' 'moves' 'options' 'guide';
   justify-content: center;
   /* The spare height goes above the status and below the switch, so the board sits in the middle. */
   grid-template-rows: auto 1fr auto auto auto auto 1fr;
@@ -74,9 +74,50 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
   border-top-color: var(--cream);
   border-bottom: 0;
 }
+#app.guided.learning { grid-template-rows: repeat(8, auto); }
 .learning .moves { gap: 0.5rem; }
 #speech { margin-top: 0.25rem; line-height: 1.35; text-wrap: pretty; }
 #speech strong { font-weight: 800; }
+
+/* The Cat sits in the bubble when no side of the board is the Cat's. */
+#cat { float: left; margin: 0 0.75rem 0 -0.25rem; }
+#cat .cat { width: 3rem; height: 3rem; }
+#message:has(#cat:not([hidden]))::after { display: none; }
+
+/* With the guide, the page goes on below the board, so nothing is centered. */
+#app.guided {
+  --board: max(15.5rem, min(100vw - 1rem, 100dvh - 23rem, 46rem));
+  grid-template-rows: repeat(8, auto);
+  align-content: start;
+}
+#guide { grid-area: guide; min-width: 0; padding: 1rem; border-radius: 1rem; background: var(--cream); }
+#guide h2 { font-size: 1.125rem; line-height: 1.2; }
+.next ol { list-style: none; padding: 0; margin-top: 0.5rem; }
+.next li button {
+  display: grid;
+  grid-template-columns: 3.25rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.75rem;
+  margin-bottom: 0.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--pale);
+  text-align: left;
+  line-height: 1.2;
+}
+.next li button:enabled:hover { background: var(--marmalade); }
+.next li button:disabled { cursor: default; }
+.next small { display: block; font-size: 0.875rem; }
+.next .lines { font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.more { min-height: 2.75rem; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; }
+.about > * + * { margin-top: 0.5rem; }
+.about h3 { font-size: 1rem; }
+.about h3 + p { margin-top: 0; }
+.about:not(:empty) + .next { margin-top: 1.25rem; }
+#guide .small { font-size: 0.875rem; }
 
 .side { display: flex; align-items: center; gap: 0.75rem; height: 2.25rem; }
 .side h2 {
@@ -111,7 +152,8 @@ h1 { font: 400 1.75rem/1 'Caprasimo', serif; }
 .moves .latest { font-weight: 800; }
 .button:disabled { opacity: 0.45; cursor: default; background: none; }
 
-.switch { grid-area: options; align-self: start; display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; cursor: pointer; }
+.options { grid-area: options; align-self: start; }
+.switch { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; cursor: pointer; }
 .switch input {
   appearance: none;
   width: 2.75rem;
@@ -282,6 +324,16 @@ legend { padding: 0; margin-bottom: 0.375rem; font-weight: 600; }
     grid-template-rows: auto auto auto minmax(3rem, 1fr) auto auto;
   }
   .learning #message::after { display: none; }
+  /* The guide takes the height that is left beside the board, and scrolls in it. */
+  #app.guided, #app.guided.learning {
+    --board: max(16rem, min(100dvh - 2rem, 100vw - 21rem, 54rem));
+    grid-template-columns: var(--board) minmax(17rem, 24rem);
+    grid-template-areas: 'board top' 'board header' 'board status' 'board moves' 'board guide' 'board options' 'board bottom';
+    grid-template-rows: auto auto auto 4rem minmax(11rem, 1fr) auto auto;
+    align-content: center;
+  }
+  .guided #board { align-self: start; position: sticky; top: 1rem; }
+  .guided #guide { contain: size; overflow: auto; }
   header { flex-wrap: wrap; gap: 0.5rem 1rem; }
   /* The board sets the height, and a long list scrolls inside what is left. */
   .moves { contain: size; align-items: start; }
@@ -294,6 +346,8 @@ legend { padding: 0; margin-bottom: 0.375rem; font-weight: 600; }
   #status { font-size: 1.75rem; }
   .moves { flex-direction: column; }
   .moves ol { width: 100%; height: auto; min-height: 0; }
+  .guided .moves { flex-direction: row; }
+  .guided .moves ol { height: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
