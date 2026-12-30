@@ -14,6 +14,7 @@ import type { Hint, Learning, Speech } from './learn/coach';
 import { ENDGAMES, LESSONS, OPENINGS } from './learn/lessons';
 import type { Lesson, Phase } from './learn/lessons';
 import { narrate } from './learn/narrator';
+import type { Narration } from './learn/narrator';
 import { sayMove } from './learn/words';
 import { BoardView } from './ui/board';
 import { CAT } from './ui/cat';
@@ -159,6 +160,8 @@ let computerFailed = false;
 let coach: Coach | null = null;
 let book: Book | null = null;
 let speech: Speech | null = null;
+/** What the free board shows in place of the Cat's words. */
+let narration: Narration | null = null;
 let hint: Hint | null = null;
 let hintWanted = false;
 /** True on the free board, where one person moves both sides to look at openings. */
@@ -167,7 +170,7 @@ let exploring = false;
 const board = new BoardView((moves) => {
   if (moves.length === 1) play(moves[0]);
   else askPromotion(moves);
-}, mayPlay);
+}, mayPlay, (sq) => guide.select(sq));
 $('#board').append(board.el);
 
 const guide = new GuideView(play);
@@ -189,7 +192,7 @@ function showGuide(): void {
     return;
   }
   if (!book) loadBook();
-  guide.show(game, book, mayPlay());
+  guide.show(game, book, mayPlay(), narration);
 }
 
 const computer = new Computer(
@@ -217,7 +220,9 @@ function coachTurn(): void {
   adviser.stop();
   hint = null;
   hintWanted = false;
-  if (!coach) speech = guided() ? narrate(game, book, versus && versus.you) : null;
+  narration = exploring ? narrate(game, book, null) : null;
+  if (narration) speech = null;
+  else if (!coach) speech = guided() ? narrate(game, book, versus && versus.you) : null;
   else if (game.turn === coach.you || game.result) {
     speech = coach.speak(game, book);
     hintWanted = speech.suggest;
@@ -237,7 +242,13 @@ function showSpeech(): void {
   $('#hint').hidden = !coach;
   $('#cat').hidden = !speech || !!versus;
   $('#app').classList.toggle('learning', !!speech);
-  board.point([]);
+  $('#app').classList.toggle('exploring', !!narration);
+  board.point(narration?.arrows ?? []);
+  if (narration) {
+    if (!game.result) $('#status').textContent = narration.title;
+    box.textContent = narration.branch ?? '';
+    box.hidden = false;
+  }
   if (!speech) return;
   if (!game.result && !computerFailed) $('#status').textContent = speech.title;
   const asked = hintWanted && hint;

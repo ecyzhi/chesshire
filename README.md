@@ -10,7 +10,7 @@ After the first visit it also opens and plays with no internet, and it can be ad
 - **Middle:** a game that starts after an opening. The Cat names forks, pins, skewers, discovered attacks and back-rank mates as they appear.
 - **Endgame:** five known endings to practise from a set position.
 
-**Explore openings** is a free board where you move both sides. After each move the Cat names the opening and says what the move does, and below the board are what the opening is about and the known next moves. The same guide follows standard games, where a switch turns it off, and the opening and middle lessons.
+**Explore openings** is a free board where you move both sides. After each move the name of the opening shows above the board. Below it are what the move does, what the opening is about and the known next moves. The same guide follows standard games, where a switch turns it off, and the opening and middle lessons.
 
 ## Develop
 
