@@ -28,6 +28,8 @@ export interface Speech {
   title: string;
   /** What just happened. */
   note: string;
+  /** The latest moves and what each one does. */
+  said?: { move: string; why: string }[];
   /** A move to play and why. */
   advice?: { move: string; why: string };
   arrows: [from: number, to: number][];

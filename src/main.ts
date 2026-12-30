@@ -13,12 +13,15 @@ import { Coach } from './learn/coach';
 import type { Hint, Learning, Speech } from './learn/coach';
 import { ENDGAMES, LESSONS, OPENINGS } from './learn/lessons';
 import type { Lesson, Phase } from './learn/lessons';
+import { narrate } from './learn/narrator';
 import { sayMove } from './learn/words';
 import { BoardView } from './ui/board';
 import { CAT } from './ui/cat';
+import { GuideView } from './ui/guide';
 import { PIECE_NAMES, pieceSvg } from './ui/pieces';
 
 const TURN_BOARD_KEY = 'chesshire.turnBoard';
+const GUIDE_KEY = 'chesshire.guide';
 const SETUP_KEY = 'chesshire.setup';
 const GAME_KEY = 'chesshire.game';
 /** Lets the move finish before the board turns. */
@@ -33,7 +36,7 @@ const DRAWS = {
 };
 
 type Setup = {
-  mode: 'standard' | 'learn';
+  mode: 'standard' | 'learn' | 'explore';
   opponent: 'computer' | 'friend';
   level: Level;
   side: 'white' | 'random' | 'black';
@@ -66,9 +69,12 @@ document.querySelector('#app')!.innerHTML = `
     <h1>Chesshire</h1>
     <button type="button" class="button" id="new-game">New game</button>
   </header>
-  <div id="message" role="status">
-    <p id="status"></p>
-    <p id="speech" hidden></p>
+  <div id="message">
+    <div id="cat" hidden>${CAT}</div>
+    <div role="status">
+      <p id="status"></p>
+      <p id="speech" hidden></p>
+    </div>
   </div>
   <section class="side" id="top"></section>
   <div id="board"></div>
@@ -78,10 +84,16 @@ document.querySelector('#app')!.innerHTML = `
     <button type="button" class="button" id="hint" hidden>Hint</button>
     <button type="button" class="button" id="undo">Undo</button>
   </section>
-  <label class="switch" id="turn-option">
-    <input type="checkbox" role="switch" id="turn-board" />
-    <span>Turn the board after each move</span>
-  </label>
+  <div class="options">
+    <label class="switch" id="guide-option">
+      <input type="checkbox" role="switch" id="guide-on" />
+      <span>The Cat explains the opening</span>
+    </label>
+    <label class="switch" id="turn-option">
+      <input type="checkbox" role="switch" id="turn-board" />
+      <span>Turn the board after each move</span>
+    </label>
+  </div>
   <dialog id="promotion" aria-labelledby="promotion-title">
     <h2 id="promotion-title">Promote your pawn</h2>
     <div class="choices"></div>
@@ -89,7 +101,7 @@ document.querySelector('#app')!.innerHTML = `
   <dialog id="setup" aria-labelledby="setup-title">
     <form method="dialog">
       <h2 id="setup-title">New game</h2>
-      ${choice('mode', 'Mode', [['standard', 'Standard chess'], ['learn', 'Learn with the Cat']])}
+      ${choice('mode', 'Mode', [['standard', 'Standard chess'], ['learn', 'Learn with the Cat'], ['explore', 'Explore openings']])}
       <div data-show="learn">
         ${choice('phase', 'Part of the game', [['opening', 'Opening'], ['middlegame', 'Middle'], ['endgame', 'Endgame']])}
       </div>
@@ -106,7 +118,7 @@ document.querySelector('#app')!.innerHTML = `
           <select name="endgame">${lessonOptions(ENDGAMES)}</select>
         </label>
       </div>
-      <p id="about" data-show="learn"></p>
+      <p id="about" data-show="learn explore"></p>
       <div data-show="opening">
         ${choice('replies', 'The Cat', [['steps', 'Follows the lesson'], ['free', 'Surprises me']])}
       </div>
@@ -135,6 +147,7 @@ const promotion = $<HTMLDialogElement>('#promotion');
 const setupDialog = $<HTMLDialogElement>('#setup');
 const setupForm = setupDialog.querySelector('form')!;
 const turnBoard = $<HTMLInputElement>('#turn-board');
+const guideOn = $<HTMLInputElement>('#guide-on');
 
 let game = new Game();
 let turnTimer: number | undefined;
@@ -148,12 +161,36 @@ let book: Book | null = null;
 let speech: Speech | null = null;
 let hint: Hint | null = null;
 let hintWanted = false;
+/** True on the free board, where one person moves both sides to look at openings. */
+let exploring = false;
 
 const board = new BoardView((moves) => {
   if (moves.length === 1) play(moves[0]);
   else askPromotion(moves);
-}, () => !versus || game.turn === versus.you);
+}, mayPlay);
 $('#board').append(board.el);
+
+const guide = new GuideView(play);
+$('#app').append(guide.el);
+
+function mayPlay(): boolean {
+  return !versus || game.turn === versus.you;
+}
+
+/** Whether the Cat and the opening book follow this game. A lesson's endgame has no opening. */
+function guided(): boolean {
+  return coach ? coach.learning.phase !== 'endgame' : exploring || guideOn.checked;
+}
+
+function showGuide(): void {
+  $('#app').classList.toggle('guided', guided());
+  if (!guided()) {
+    guide.hide();
+    return;
+  }
+  if (!book) loadBook();
+  guide.show(game, book, mayPlay());
+}
 
 const computer = new Computer(
   (reply) => play(game.legal.find((m) => sameMove(m, reply))!),
@@ -180,7 +217,7 @@ function coachTurn(): void {
   adviser.stop();
   hint = null;
   hintWanted = false;
-  if (!coach) speech = null;
+  if (!coach) speech = guided() ? narrate(game, book, versus && versus.you) : null;
   else if (game.turn === coach.you || game.result) {
     speech = coach.speak(game, book);
     hintWanted = speech.suggest;
@@ -191,12 +228,14 @@ function coachTurn(): void {
     speech = { ...speech, arrows: [], suggest: false, mayAsk: false };
   }
   showSpeech();
+  showGuide();
 }
 
 function showSpeech(): void {
   const box = $('#speech');
   box.hidden = !speech;
-  $('#hint').hidden = !speech;
+  $('#hint').hidden = !coach;
+  $('#cat').hidden = !speech || !!versus;
   $('#app').classList.toggle('learning', !!speech);
   board.point([]);
   if (!speech) return;
@@ -205,6 +244,11 @@ function showSpeech(): void {
   const advice = asked ? { move: sayMove(hint!.move), why: hint!.why } : speech.advice;
   // A hint that was asked for takes the place of older words, to keep the bubble short.
   const parts: (string | Node)[] = asked && !speech.suggest ? [] : [speech.note];
+  speech.said?.forEach(({ move, why }, i) => {
+    const name = document.createElement('strong');
+    name.textContent = `${move}.`;
+    parts.splice(i * 3, 0, name, ` ${why}`, document.createElement('br'));
+  });
   if (advice) {
     const move = document.createElement('strong');
     move.textContent = `${advice.move}.`;
@@ -224,7 +268,7 @@ function play(move: Move): void {
   coachTurn();
   saveGame();
   if (versus) askComputer();
-  else if (turnBoard.checked && !game.result) scheduleTurn(TURN_DELAY);
+  else if (turnsBoard() && !game.result) scheduleTurn(TURN_DELAY);
 }
 
 /** How many moves an undo takes back, so that it is the person's turn again. */
@@ -242,7 +286,7 @@ function undo(): void {
   showStatus();
   coachTurn();
   saveGame();
-  if (turnBoard.checked && !versus) scheduleTurn(TURN_DELAY);
+  if (turnsBoard()) scheduleTurn(TURN_DELAY);
 }
 
 function askComputer(): void {
@@ -270,10 +314,13 @@ function askPromotion(moves: Move[]): void {
   promotion.showModal();
 }
 
+/** The board only turns between two people. */
+const turnsBoard = () => turnBoard.checked && !versus && !exploring;
+
 function scheduleTurn(delay: number): void {
   clearTimeout(turnTimer);
   turnTimer = window.setTimeout(() => {
-    setBottom(turnBoard.checked ? game.turn : WHITE);
+    setBottom(turnsBoard() ? game.turn : WHITE);
   }, delay);
 }
 
@@ -355,36 +402,48 @@ function newGame(setup: Setup): void {
     saveGame();
     return;
   }
+  if (mode === 'explore') {
+    begin(new Game(), null, null, true);
+    saveGame();
+    return;
+  }
   const you = side === 'white' || (side === 'random' && Math.random() < 0.5) ? WHITE : BLACK;
   begin(new Game(), opponent === 'computer' ? { you, level } : null);
   saveGame();
 }
 
-function begin(next: Game, against: Versus, lesson: Coach | null = null): void {
+function begin(next: Game, against: Versus, lesson: Coach | null = null, explore = false): void {
   clearTimeout(turnTimer);
   computer.stop();
   computerFailed = false;
   versus = against;
   coach = lesson;
+  exploring = explore;
   if (coach && !book) loadBook();
   game = next;
   board.load(game);
-  setBottom(versus ? versus.you : turnBoard.checked ? game.turn : WHITE);
-  $('#turn-option').hidden = !!versus;
+  setBottom(versus ? versus.you : turnsBoard() ? game.turn : WHITE);
+  $('#turn-option').hidden = !!versus || exploring;
+  $('#guide-option').hidden = !!coach || exploring;
   showStatus();
   coachTurn();
   askComputer();
 }
 
-/** The list of opening names is large, so only the learning mode fetches it. */
+let loadingBook = false;
+/** The list of opening names is large, so only a game that needs it fetches it. */
 async function loadBook(): Promise<void> {
+  if (loadingBook) return;
+  loadingBook = true;
   try {
     const { default: text } = await import('./learn/openings.txt?raw');
     if (book) return;
     book = new Book(text);
     // The Cat may have spoken without it.
-    if (coach && game.turn === coach.you && !hintWanted) coachTurn();
+    if (!coach || (game.turn === coach.you && !hintWanted)) coachTurn();
+    else showGuide();
   } catch { /* the lessons still work, without names for other openings */ }
+  loadingBook = false;
 }
 
 function readSetup(): Setup {
@@ -393,27 +452,29 @@ function readSetup(): Setup {
 
 function showSetupOptions(): void {
   const { mode, opponent, phase, opening, endgame } = readSetup();
-  const shown = mode === 'learn' ? ['learn', phase] : ['standard', opponent];
+  const shown = mode === 'learn' ? ['learn', phase] : mode === 'explore' ? ['explore'] : ['standard', opponent];
   for (const el of setupForm.querySelectorAll<HTMLElement>('[data-show]')) {
     el.hidden = !el.dataset.show!.split(' ').some((name) => shown.includes(name));
   }
   $('#opening-label').textContent = phase === 'middlegame' ? 'Start after the opening' : 'Opening';
   const lesson = LESSONS[phase].find(({ id }) => id === (phase === 'endgame' ? endgame : opening))!;
-  $('#about').textContent = phase === 'middlegame'
+  $('#about').textContent = mode === 'explore'
+    ? 'Move the pieces for both sides. After each move you see the name of the opening, the known next moves, and the page from the opening book.'
+    : phase === 'middlegame'
     ? 'The opening is already played. The Cat points out forks, pins and other patterns as they appear.'
     : lesson.about;
-  $('#start').textContent = mode === 'learn' ? 'Start lesson' : 'Start game';
+  $('#start').textContent = mode === 'learn' ? 'Start lesson' : mode === 'explore' ? 'Start exploring' : 'Start game';
 }
 
 function saveGame(): void {
-  save(GAME_KEY, JSON.stringify({ moves: game.moves.map(plainMove), versus, learning: coach?.learning }));
+  save(GAME_KEY, JSON.stringify({ moves: game.moves.map(plainMove), versus, learning: coach?.learning, exploring }));
 }
 
 /** Puts the saved game back on the board. False if there is none worth keeping. */
 function resumeGame(): boolean {
   try {
     const saved = JSON.parse(load(GAME_KEY) ?? '{}') as {
-      moves?: PlainMove[]; versus?: Versus; learning?: Learning;
+      moves?: PlainMove[]; versus?: Versus; learning?: Learning; exploring?: boolean;
     };
     if (!saved.moves?.length) return false;
     const lesson = saved.learning ? new Coach(saved.learning) : null;
@@ -423,7 +484,7 @@ function resumeGame(): boolean {
     const against = saved.versus ?? null;
     if (against && !(against.level in LEVEL_NAMES && [WHITE, BLACK].includes(against.you))) return false;
     if (lesson && against?.you !== lesson.you) return false;
-    begin(next, against, lesson);
+    begin(next, against, lesson, !!saved.exploring && !against);
     return true;
   } catch {
     return false;
@@ -477,6 +538,13 @@ turnBoard.checked = load(TURN_BOARD_KEY) === 'yes';
 turnBoard.addEventListener('change', () => {
   save(TURN_BOARD_KEY, turnBoard.checked ? 'yes' : 'no');
   if (!game.result) scheduleTurn(0);
+});
+
+guideOn.checked = load(GUIDE_KEY) !== 'no';
+guideOn.addEventListener('change', () => {
+  save(GUIDE_KEY, guideOn.checked ? 'yes' : 'no');
+  showStatus();
+  coachTurn();
 });
 
 const chosen = savedSetup();
